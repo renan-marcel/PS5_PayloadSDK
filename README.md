@@ -1,5 +1,15 @@
 # PS5_PayloadSDK
 
+## Rust SDK v0.3.0
+
+This fork includes a [Rust workspace](rust/Cargo.toml) for `no_std` projects.
+Start with [hello-rust](rust/hello-rust) or [starter](rust/starter) for heap-backed
+collections. See the [build guide and test results](Docs/Rust.md) and
+[release notes](Docs/releases/v0.3.0.md). Rust SDK versions are independent
+of the upstream C SDK version.
+
+## C SDK and platform layer
+
 My fork of [ps5-payload-dev/sdk](https://github.com/ps5-payload-dev/sdk), merged up to
 its master of 2026-11-06, after its v0.45 release. It adds one thing the upstream SDK does not have: a **platform
 layer** (`platform/`) that holds, in one place, what every one of my PS5

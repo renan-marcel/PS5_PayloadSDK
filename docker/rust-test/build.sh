@@ -5,6 +5,10 @@ tar xf /tmp/sdk.tar -C /tree
 bash /tree/platform/tools/setup-sdk.sh /opt/sdk "$1"
 export CARGO_NET_OFFLINE=true
 cargo test --workspace --locked
+RUSTDOCFLAGS="-D warnings" cargo doc --locked --no-deps -p ps5-platform -p ps5-sys --all-features
+tar czf /out/rust-api.tar.gz -C target/doc .
+{ rustc -Vv; cargo -V; prospero-clang --version; } > /out/toolchain.txt
+cargo tree --locked -p suite -e features > /out/features.txt
 prospero-clang -DABI_ONLY -fsyntax-only /tools/host.c
 cargo build --release --locked -p starter
 clang -I/tree/platform/include /tools/host.c target/release/libstarter.a -o starter-host
@@ -166,6 +170,10 @@ test "$(cat /user/temp/rust-sdk-existing)" = preserve
 test "$(find /user/temp -mindepth 1 | wc -l)" = 1
 
 target=x86_64-unknown-freebsd
+for app in hello-rust starter filesystem threads timer; do
+    RUSTFLAGS="-C relocation-model=pic -C force-unwind-tables=yes" \
+        cargo build --locked --release -p "$app" --target "$target"
+done
 RUSTFLAGS="-C relocation-model=pic -C force-unwind-tables=yes" \
     cargo build --locked --release -p suite --target "$target"
 lib="target/$target/release/libsuite.a"

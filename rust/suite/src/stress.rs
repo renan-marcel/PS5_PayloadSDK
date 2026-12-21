@@ -140,10 +140,11 @@ pub fn check(step: usize) -> Check {
         }
         59 => file_stress(),
         60 => {
-            let start = time::monotonic().map_err(|_| "STRESS FAIL CLOCK")?;
+            let start = time::Instant::now().map_err(|_| "STRESS FAIL CLOCK")?;
             round(integrated, 4)?;
-            let end = time::monotonic().map_err(|_| "STRESS FAIL CLOCK")?;
-            (end >= start).then_some(()).ok_or("STRESS FAIL TIME")
+            super::ecosystem::check()?;
+            start.elapsed().map_err(|_| "STRESS FAIL TIME")?;
+            Ok(())
         }
         _ => Err("UNKNOWN STEP"),
     }

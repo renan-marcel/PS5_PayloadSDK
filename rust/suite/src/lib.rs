@@ -26,6 +26,7 @@ mod memory;
 mod batch;
 mod interop;
 mod stress;
+mod ecosystem;
 
 extern "C" {
     fn suite_quick() -> c_int;
