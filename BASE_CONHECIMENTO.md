@@ -1,6 +1,10 @@
 # Base de conhecimento — PS5 Payload SDK
 
-Este documento resume a estrutura e os caminhos de uso encontrados neste repositório. A referência principal para as instruções de instalação continua sendo [README.md](README.md); para detalhes exclusivos da camada `platform/`, veja [platform/README.md](platform/README.md).
+Este documento mapeia o fork `renan-marcel/PS5_PayloadSDK`. Consulte o [guia Rust](Docs/Rust.md), o [guia de C e C++](README.md) ou a [camada de plataforma](platform/README.md).
+
+## Rust no fork
+
+A [v1.0.0](Docs/releases/v1.0.0.md) usa o SDK C v0.45 como base. As versões seguem ciclos independentes. A suíte passou nas 135 etapas no PS5 com a candidata v1.0.0-rc.1. O binário estável passou nos testes de host. O [roadmap](Docs/Roadmap.md) discrimina a cobertura por lote.
 
 ## Visão geral
 
@@ -12,6 +16,10 @@ O SDK não é um SDK oficial Sony nem uma abstração de alto nível para jogos.
 
 | Diretório | Papel |
 | --- | --- |
+| `rust/` | Workspace Cargo com as declarações de `ps5-sys`, a API de `ps5-platform`, exemplos, suíte e modelo externo. |
+| `docker/rust-test/` | Ambiente de compilação, simulador Linux e verificação dos artefatos Rust. |
+| `Docs/` | Guia Rust, roadmap, notas das versões e manutenção do site. |
+| `website/` | Gerador estático e interface da documentação. |
 | `crt/` | Runtime de inicialização e carregamento: payload, ELF/SO, SPRX, resolução de NID, syscall e suporte de depuração. |
 | `include/` | Headers de sistema e compatibilidade. Inclui headers FreeBSD, Khronos (EGL/GLES) e headers públicos `include/ps5/` para payload, kernel, IOMMU, NID e logging. |
 | `libc/` | Implementações/compatibilidade da libc usadas no SDK, em grande parte derivadas de FreeBSD. |
@@ -153,7 +161,7 @@ Esta revisão cobriu a estrutura completa, o README e documentos da camada platf
 
 ## Build, validação e distribuição
 
-`ci.sh` faz um build de instalação em diretório temporário, compila libc++ e constrói um subconjunto de amostras com Make, CMake e Meson. Os workflows GitHub Actions para Ubuntu e macOS também constroem SDK e subconjunto de exemplos e empacotam artefato; a variante Ubuntu ativa `WIN=1` para incluir wrappers Windows. Isso verifica compilação e integração de toolchain, não execução no PS5. Algumas amostras do catálogo (incluindo `hello_so`, `http2_get` e `test_privileges`) não aparecem na lista principal do CI, então a aprovação do CI não demonstra que todas compilaram naquele pipeline.
+`ci.sh` faz um build de instalação em diretório temporário, compila libc++ e constrói um subconjunto de amostras com Make, CMake e Meson. Os workflows GitHub Actions para Ubuntu e macOS compilam o SDK e um subconjunto dos exemplos. O Ubuntu também empacota o artefato e ativa `WIN=1` para incluir wrappers Windows. Isso verifica compilação e integração de toolchain, não execução no PS5. Algumas amostras do catálogo (incluindo `hello_so`, `http2_get` e `test_privileges`) não aparecem na lista principal do CI, então a aprovação do CI não demonstra que todas compilaram naquele pipeline.
 
 `libcxx.sh` busca LLVM 18.1.8 e configura libc++, libc++abi e libunwind estáticos, com exceções e RTTI habilitados. `platform/tools/setup-sdk.sh` serve a outro caminho: parte de uma revisão exportada, baixa a release upstream v0.45, verifica SHA-256, instala headers desta árvore e `libps5platform.a` sobre os binários upstream e grava a revisão em `.ps5-sdk-revision`. O script exige ferramenta POSIX (`flock`, `wget`, `unzip`, `sha256sum`, `make`) e pode substituir o diretório destino do SDK; consumidores devem apontá-lo apenas para o destino deliberado.
 

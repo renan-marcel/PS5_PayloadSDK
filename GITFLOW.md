@@ -10,13 +10,11 @@ Este repositório usa `main` como linha estável e `develop` como integração d
 - `release/<versão>`: estabilização de uma versão; ao concluir, integra em `main` e `develop` e recebe tag.
 - `hotfix/<tema>`: correção urgente criada de `main`; integra em `main` e `develop`.
 
-O repositório original é o remoto `upstream`; o fork do usuário é `origin`. Atualize `develop` do trabalho aceito no fork. Integrações explícitas do repositório original devem ser revisadas antes de avançar a linha de desenvolvimento.
+O remoto `upstream` aponta para `mihawk-99/PS5_PayloadSDK`. O remoto `origin` aponta para `renan-marcel/PS5_PayloadSDK`. Revise as mudanças externas antes de integrá-las em `develop`.
 
-## Trabalho atual
+## Documentação
 
-- Fork: `renan-marcel/PS5_PayloadSDK`.
-- Feature branch: `feature/dualsense-mic-stream`.
-- Objetivo: pesquisar a captura de áudio do DualSense e adicionar uma interface de captura PCM em tempo real, com um exemplo consumível por outros homebrews.
+Os guias ficam em [Docs](Docs/Rust.md). Para testar a documentação, siga o [guia do GitHub Pages](Docs/Pages.md). O site acompanha a revisão publicada na branch estável. A API HTML acompanha a versão Rust indicada no site.
 
 ## Ciclo
 

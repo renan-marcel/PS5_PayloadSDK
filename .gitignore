@@ -10,4 +10,8 @@ aerolib.csv
 .gdb_history
 /rust/**/target/
 /artifacts/rust/
+/artifacts/pages-tools/
+/website/node_modules/
+/website/dist/
+/website/.cache/
 

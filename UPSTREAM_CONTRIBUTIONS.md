@@ -1,6 +1,6 @@
 # Upstream contributions
 
-One entry per problem. Update an entry instead of adding a duplicate; recheck live state before acting.
+These historical notes refer to the C platform fork and its upstream project. For the Rust workspace, see the [current roadmap](Docs/Roadmap.md). Keep one entry per problem and recheck the current state before acting.
 
 ## Platform heap in a payload: direct memory from the application's pool
 
@@ -8,7 +8,7 @@ One entry per problem. Update an entry instead of adding a duplicate; recheck li
 - **Problem:** in a payload (no direct memory budget of its own) `sceKernelAllocateDirectMemory` is refused, so the platform
   layer's heap, executable-memory allocator, shared memory and thread stacks failed there; the heap fell back to libc's private
   heap (`platform/src/heap.c`, `platform/src/placement.c`: `ps5p_allocate_direct`).
-- **Owner and branch:** this fork's `main`, commit `c32d2be` (pushed to `mihawk-99/PS5_PayloadSDK`).
+- **Owner and branch:** `mihawk-99/PS5_PayloadSDK`, branch `main`, commit `c32d2be`.
 - **Searched:** 2026-10-24 22:33 UTC. The tree of `upstream/master` (`git ls-tree`, `git grep`): no `platform/` directory and no heap;
   `sceKernelAllocateDirectMemoryForApp` is already in `sce_stubs/libkernel.c` and `libkernel_sys.c`. `gh pr list --state all`
   (60 PRs) and `gh issue list --state all` filtered for heap, memory, alloc, direct: #72 (closed, "include: declare exported libkernel
