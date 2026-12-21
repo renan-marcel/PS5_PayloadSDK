@@ -30,6 +30,7 @@ mod ecosystem;
 mod diagnostics;
 mod storage;
 mod concurrency;
+mod project;
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -118,6 +119,7 @@ fn check(step: usize) -> Check {
         61..=75 => diagnostics::check(step),
         76..=77 | 84..=90 => storage::check(step),
         91..=105 => concurrency::check(step),
+        106..=120 => project::check(step),
         _ => Err("UNKNOWN STEP"),
     }?;
     (LIVE.load(Relaxed) == 0).then_some(()).ok_or("HEAP FAIL FREE")
@@ -188,6 +190,21 @@ const LABELS: &[&str] = &[
     "SHUTDOWN OK",
     "TWO PRODUCERS OK",
     "FIFO STRESS OK",
+    "APP STACK OK",
+    "NO SAMPLES OK",
+    "ZERO SAMPLE OK",
+    "MAX SAMPLE OK",
+    "SUM OVERFLOW OK",
+    "UTF8 NAME OK",
+    "BLANK NAME OK",
+    "NUL NAME OK",
+    "CONTROL NAME OK",
+    "EXACT FIT OK",
+    "SHORT OUTPUT OK",
+    "EMPTY OUTPUT OK",
+    "DELIVERY ERROR OK",
+    "REUSE BUFFER OK",
+    "HEAP PARITY OK",
 ];
 
 // Keep output independent of the heap, including during allocation failures.
@@ -267,7 +284,7 @@ pub extern "C" fn main(_: c_int, _: *mut *mut c_char, _: *mut *mut c_char) -> c_
     let start = ps5_platform::time::Instant::now().ok();
     let mut report = Report::default();
     let mut unsafe_to_continue = false;
-    for (i, label) in LABELS.iter().enumerate().skip(if quick { 90 } else { 0 }) {
+    for (i, label) in LABELS.iter().enumerate().skip(if quick { 105 } else { 0 }) {
         let step = i + 1;
         let blocked = unsafe_to_continue || match step {
             13..=15 | 18..=21 | 53 | 79..=82 => !passed[step - 1],
