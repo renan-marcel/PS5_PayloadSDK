@@ -1,12 +1,12 @@
 # Uso do PS5_PayloadSDK em projetos Rust
 
-## Rust SDK v1.0.0-rc.1
+## Rust SDK v1.0.0
 
-Esta é uma candidata local. Consulte as [notas de aceitação e migração](releases/v1.0.0-rc.1.md). A validação completa no PS5 está pendente.
+Consulte as [notas da versão estável](releases/v1.0.0.md) para instalação, migração e compatibilidade. O usuário confirmou que as 135 etapas da v1.0.0-rc.1 passaram no PS5.
 
-### Estabilidade e API candidata
+### Estabilidade e API pública
 
-A [verificação das assinaturas públicas](../rust/ps5-platform/tests/candidate.rs) cobre notificações, arquivos, heap, threads, canais e relógios. O Docker compila esse contrato de uso com e sem a feature alloc. As assinaturas verificadas são a referência para preparar a v1.0. Mudanças incompatíveis exigem revisão do teste e da documentação. A verificação não cobre todas as propriedades da ABI nem garante compatibilidade de comportamento.
+A [verificação das assinaturas públicas](../rust/ps5-platform/tests/candidate.rs) cobre notificações, arquivos, heap, threads, canais e relógios. O Docker compila esse contrato de uso com e sem a feature alloc. As assinaturas verificadas são a referência para a série 1.x. A verificação não cobre todas as propriedades da ABI nem garante compatibilidade de comportamento.
 
 A suíte mantém as 135 etapas. O build padrão executa dez processos Linux independentes e compara os avisos de cada etapa com os esperados. Para uma regressão mais longa, execute na raiz do repositório
 
@@ -27,7 +27,7 @@ As pausas de exibição são aceleradas no Linux. Os tempos do Docker não estim
 
 O campo HEAP representa o pico da soma dos tamanhos solicitados pelas alocações Rust simultaneamente ativas no alocador da suíte. A contagem exclui pilha, alocações C diretas, metadados e arredondamentos do alocador. O lote rápido pode registrar zero, pois usa buffers fixos.
 
-A suíte completa cobre 135 etapas. O modo rápido executa 121 a 135. As etapas 91 a 135 aguardam confirmação no PS5. Consulte o [roadmap](Roadmap.md).
+A suíte completa cobre 135 etapas. O modo rápido executa 121 a 135. Consulte o [roadmap](Roadmap.md).
 
 ### Aplicação de referência
 
@@ -286,7 +286,7 @@ Há uma pausa programada de quatro segundos entre avisos. A suíte completa tem 
 [133/135] REF DELIVERY OK
 [134/135] REF CONFIG OK
 [135/135] REFERENCE APP OK
-TOTAL 135 | OK 135 | FALHAS 0 | PULADAS 0 | v1.0.0-rc.1 | 540350ms | HEAP 65536B
+TOTAL 135 | OK 135 | FALHAS 0 | PULADAS 0 | v1.0.0 | 540350ms | HEAP 65536B
 ```
 
 ### Resumo final

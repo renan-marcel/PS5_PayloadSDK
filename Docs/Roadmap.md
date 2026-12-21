@@ -32,13 +32,13 @@ Somente a [v0.3.0](https://github.com/renan-marcel/PS5_PayloadSDK/releases/tag/v
 
 O usuário confirmou 75/75 no PS5 com a v0.4.0-dev (4edd0a0), incluindo a integração ampliada da etapa 60. Consulte o [guia](Rust.md) e as [notas da última versão publicada](releases/v0.3.0.md).
 
-## Desenvolvimento e próximas versões
+## Validação e versão estável
 
-A v0.9.0-dev passou em 100 execuções completas no Docker com pico de 65.536 bytes de alocações Rust. A [v1.0.0-rc.1](releases/v1.0.0-rc.1.md) está em validação local. A última confirmação em hardware cobre até a etapa 90. A execução completa da candidata cobre também as etapas 91–135.
+A v0.9.0-dev passou em 100 execuções completas no Docker com pico de 65.536 bytes de alocações Rust. O usuário confirmou que as 135 etapas da [v1.0.0-rc.1](releases/v1.0.0-rc.1.md) passaram no PS5. A [v1.0.0](releases/v1.0.0.md) mantém os mesmos fontes Rust e C.
 
-O usuário confirmou 76–90 no PS5 no modo rápido da v0.5.0-dev (6f73121). A v0.6.0-dev passou em 15 testes unitários e nas 105 etapas no Docker. A v0.7.0-dev passou nas 120 etapas no Docker. O modelo externo compilou com e sem alloc. A v0.8.0-dev passou nas 135 etapas em dez execuções completas no Docker e nos 17 testes unitários do workspace. Faltam as confirmações dos lotes 91–105, 106–120 e 121–135 no PS5.
+O usuário confirmou 76–90 no PS5 no modo rápido da v0.5.0-dev (6f73121). A v0.6.0-dev passou em 15 testes unitários e nas 105 etapas no Docker. A v0.7.0-dev passou nas 120 etapas no Docker. O modelo externo compilou com e sem alloc. A v0.8.0-dev passou nas 135 etapas em dez execuções completas no Docker e nos 17 testes unitários do workspace. As etapas 91–135 foram confirmadas no PS5 na execução completa da RC.
 
-Os lotes de 15 são uma proposta para os testes de funcionalidade. A partir da v0.9.0, o foco passa a ser repetir a suíte em condições diferentes e estabilizar as interfaces.
+Os testes funcionais foram organizados em lotes de 15. A partir da v0.9.0, o foco passou a ser a regressão completa e a estabilidade das interfaces.
 
 | Versão | Etapas | Trabalho e critério de conclusão |
 | --- | --- | --- |
@@ -48,7 +48,7 @@ Os lotes de 15 são uma proposta para os testes de funcionalidade. A partir da v
 | v0.7.0 | 106–120 | Criar projetos externos. Compilar um aplicativo de exemplo fora da árvore do SDK e verificar configurações com e sem alloc. |
 | v0.8.0 | 121–135 | Aplicação de referência. Combinar processamento em thread, dados binários e arquivos. Verificar o resultado também no PS5. |
 | v0.9.0 | Regressão | [API candidata e ensaio de estabilidade](Rust.md). Conferir as 135 etapas no console, registrar versão, firmware, duração e pico do heap Rust. |
-| v1.0.0-rc.1 | Aceitação | Reproduzir o build a partir de um clone limpo, validar documentação e suíte no console e corrigir bloqueios. |
-| v1.0.0 | Estável | Publicar API versionada, política de compatibilidade, guia de migração, exemplos, documentação e resultados de validação. |
+| v1.0.0-rc.1 | Aceitação | Build reproduzido a partir de um clone limpo, documentação validada e 135 etapas aprovadas no PS5. |
+| v1.0.0 | Estável | Versão local com API versionada, política de compatibilidade, guia de migração, exemplos, documentação e resultados de validação. |
 
 Para cada lote, manter um único `C:\Dev\output\suite.elf`, execução rápida do lote novo, execução completa para regressão e resumo com sucessos, falhas e etapas puladas. Registrar separadamente os resultados do Docker e do console. O suporte integral à biblioteca padrão Rust e a publicação no crates.io ficam fora deste plano.
