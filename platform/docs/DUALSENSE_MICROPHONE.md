@@ -1,6 +1,6 @@
 # DualSense microphone capture
 
-Status: reusable capture API and example implemented on `feature/dualsense-mic-stream`. A PS5 title-context test has confirmed live capture once; firmware/model details and numerical measurements were not recorded.
+The capture API and [stream sample](../../samples/microphone_stream/README.md) are part of this fork. A PS5 title-context test confirmed live capture once. Firmware, model and numerical measurements were not recorded.
 
 ## What is known
 
@@ -66,4 +66,4 @@ The wrapper uses the source-observed `(silent_state & 5)` mute/absent-input inte
 - **SDK evidence:** `crt/rtld_sprx.c` maps `libSceAudioIn.sprx` to `0x80000002`; no import stub or header existed before this feature branch.
 - **Official user behavior:** [Sony's PS5 mic settings](https://www.playstation.com/en-us/support/hardware/ps5-change-audio-output/); describes input-device selection and mute controls but does not publish the programming ABI.
 
-No console is attached to this development environment, so code changes here cannot by themselves establish hardware capture, route choice, mute behavior, or firmware compatibility. Those claims require a target run with the console model, firmware, selected input device, controller connection mode, and mute state recorded.
+To reproduce the observation, record the console model, firmware, selected input device, controller connection mode and mute state. The 135-step Rust suite does not exercise AudioIn.

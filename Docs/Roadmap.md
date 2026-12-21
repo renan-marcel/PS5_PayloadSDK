@@ -1,6 +1,6 @@
 # Roadmap do SDK Rust para PS5
 
-O objetivo da v1.0.0 é permitir que outro desenvolvedor crie um projeto Rust `no_std`, compile com Docker e valide o aplicativo no console usando uma API estável. A numeração acompanha o workspace Rust. O SDK C de base segue a versão upstream v0.45.
+A [v1.0.0](releases/v1.0.0.md) permite criar um projeto Rust `no_std`, compilar com Docker e validar o aplicativo no console. A numeração acompanha o workspace Rust. O SDK C de base segue a versão upstream v0.45. Para começar, consulte os [primeiros passos](Inicio.md).
 
 ## Entregas até a v0.3.0
 
@@ -36,7 +36,14 @@ O usuário confirmou 75/75 no PS5 com a v0.4.0-dev (4edd0a0), incluindo a integr
 
 A v0.9.0-dev passou em 100 execuções completas no Docker com pico de 65.536 bytes de alocações Rust. O usuário confirmou que as 135 etapas da [v1.0.0-rc.1](releases/v1.0.0-rc.1.md) passaram no PS5. A [v1.0.0](releases/v1.0.0.md) mantém os mesmos fontes Rust e C.
 
-O usuário confirmou 76–90 no PS5 no modo rápido da v0.5.0-dev (6f73121). A v0.6.0-dev passou em 15 testes unitários e nas 105 etapas no Docker. A v0.7.0-dev passou nas 120 etapas no Docker. O modelo externo compilou com e sem alloc. A v0.8.0-dev passou nas 135 etapas em dez execuções completas no Docker e nos 17 testes unitários do workspace. As etapas 91–135 foram confirmadas no PS5 na execução completa da RC.
+| Revisão | Evidência de validação |
+| --- | --- |
+| v0.5.0-dev | Etapas 76–90 confirmadas no PS5 no modo rápido (6f73121) |
+| v0.6.0-dev | 15 testes unitários e 105 etapas no Docker |
+| v0.7.0-dev | 120 etapas no Docker e modelo externo compilado com e sem alloc |
+| v0.8.0-dev | Dez execuções das 135 etapas no Docker e 17 testes unitários |
+| v1.0.0-rc.1 | 135 etapas confirmadas no PS5, incluindo os três lotes finais |
+| v1.0.0 | 40 execuções completas no Docker e hashes reproduzidos em clone limpo |
 
 Os testes funcionais foram organizados em lotes de 15. A partir da v0.9.0, o foco passou a ser a regressão completa e a estabilidade das interfaces.
 

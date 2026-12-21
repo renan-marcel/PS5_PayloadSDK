@@ -1,0 +1,1 @@
+{"name":"ps5-sdk-docs","private":true,"type":"module","scripts":{"build":"node build.mjs"},"dependencies":{"markdown-it":"15.2.0"}}

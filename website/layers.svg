@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 304" fill="none">
+<defs>
+ <linearGradient id="base" x2="1" y2="1"><stop stop-color="#263d80"/><stop offset="1" stop-color="#192848"/></linearGradient>
+ <linearGradient id="glass" x2=".9" y2=".6"><stop stop-color="#249eb0"/><stop offset="1" stop-color="#11445e"/></linearGradient>
+ <pattern id="grid" width="24" height="12" patternUnits="userSpaceOnUse"><path d="m0 0 24 12M24 0 0 12" stroke="#bbfff6" stroke-opacity=".14"/></pattern>
+ <g id="board" stroke-linejoin="round">
+  <path d="m40 78 144 72 144-72v12l-144 72L40 90Z" fill="#17274e"/>
+  <path d="m40 78 144-72 144 72-144 72Z" fill="url(#base)"/>
+  <path d="m40 78 144-72 144 72-144 72Z" fill="url(#grid)"/>
+  <path d="M184 150v12m82-51 28-14" stroke-width="3"/>
+ </g>
+</defs>
+<g transform="translate(4 8)">
+<g stroke="#627dbc" opacity=".65" stroke-dasharray="3 5"><path d="M40 30v220M328 40v216M184 2v288M4 176l140 70M38 268l350-175"/></g>
+<use href="#board" y="118" stroke="#7583ff"/><use href="#board" y="60" stroke="#7bafff"/>
+<g stroke="#62e6da" stroke-linejoin="round"><path fill="#133e57" d="m40 78 144 72 144-72v12l-144 72L40 90Z"/>
+<path fill="url(#glass)" d="m40 78 144-72 144 72-144 72Z"/><path fill="url(#grid)" d="m40 78 144-72 144 72-144 72Z"/>
+<path d="M184 150v12m82-51 28-14" stroke-width="3"/>
+<path d="m76 76 52-26 25 1 30-15m36 78 15-8v-8l48-24m-169 13 18 9v9l35 18"/>
+<g fill="#85f4dc"><circle cx="76" cy="76" r="3"/><circle cx="183" cy="36" r="3"/><circle cx="282" cy="74" r="3"/><circle cx="166" cy="123" r="3"/></g></g>
+<g transform="matrix(1 .5 -1 .5 184 35)" stroke="#9bfff0">
+<rect width="84" height="84" rx="8" fill="#0b263e" stroke-width="2"/>
+<path d="M29 27 14 42l15 15m26-30 15 15-15 15M47 19 37 65" stroke-width="5" stroke-linejoin="round"/>
+</g>
+<g stroke="#95aeeb"><path d="M299 56h44l12-12h43M299 121h44l12-12h43M299 180h44l12-12h43"/><g fill="#9cffec"><circle cx="299" cy="56" r="3"/><circle cx="299" cy="121" r="3"/><circle cx="299" cy="180" r="3"/></g></g>
+<g fill="#cfdeff" font-family="monospace" font-size="12" letter-spacing="1"><text x="356" y="37">RUST</text><text x="356" y="102">FFI</text><text x="356" y="161">C SDK</text></g>
+</g></svg>

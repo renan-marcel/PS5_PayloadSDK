@@ -1,8 +1,6 @@
 # The PS5 platform layer
 
-This directory is the part of my fork of the payload SDK that the upstream SDK
-does not have: one place for what every PS5 homebrew project of mine needs from
-the console. It holds the kernel functions we call, declared once. It holds the
+This layer originated in the [C platform fork](https://github.com/mihawk-99/PS5_PayloadSDK). The [Rust workspace](../Docs/Rust.md) uses it for memory allocation and other platform services. It holds the kernel functions we call, declared once. It holds the
 libc functions the console lacks or refuses. It lets a sandboxed title reach `/data` by asking the Lapy
 daemon (`ps5platform/elevation.h`, `docs/ELEVATION.md`). It gives executable code a home in
 direct memory, and it provides shared-memory objects with several views on
