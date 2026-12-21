@@ -1,0 +1,67 @@
+VERSION Versão do pacote ps5-platform definida pelo Cargo na compilação.
+NotifyError TooLong indica excesso de bytes. InteriorNul sinaliza zero embutido. System preserva o código nativo.
+notify Envia message em UTF-8 com até 3074 bytes e sem NUL. Valida o tamanho primeiro. Ok confirma aceitação pelo sistema. A exibição é assíncrona.
+fs.Error Create e Unlink distinguem as fases de criação. Write inclui truncamento. Seek cobre posição inválida. Read indica falha de leitura e UnexpectedEof indica dados insuficientes. Close indica erro ao fechar.
+valid_component Valida um único nome de até max_bytes bytes. Rejeita vazio, ponto, dois pontos consecutivos como nome completo, barra e NUL. Não resolve caminhos.
+TempFile Possui um descritor privado. O nome é removido logo após abrir. Mover o valor transfere a responsabilidade de fechamento.
+TempFile::new Cria um arquivo em /user/temp usando mkstemp e remove a entrada com unlink. Se a remoção falhar, fecha o descritor e devolve Unlink.
+TempFile::write_all Grava data na posição atual até consumir a fatia. Sem progresso ou com falha, retorna Write. Um prefixo já pode estar gravado.
+TempFile::rewind Posiciona no byte zero. Preserva o conteúdo e pode retornar Seek.
+TempFile::position Consulta a posição em bytes sem alterar o cursor. Um resultado negativo gera Seek.
+TempFile::copy_to Copia até o fim a partir dos cursores atuais e retorna o total de bytes. Preserva a cauda de dst. scratch vazio gera Read. Em caso de erro os dois cursores podem ter avançado.
+TempFile::seek_to Move para position em bytes desde o início. Retorna Seek se o valor exceder i64 ou se a posição obtida divergir.
+TempFile::seek_end Move ao fim e devolve a nova posição em bytes ou Seek.
+TempFile::set_len Altera o comprimento para size bytes mantendo o cursor. Pode descartar dados. Valor fora de i64 ou falha de truncamento gera Write.
+TempFile::read Preenche até buf.len() bytes e retorna a quantidade lida. Zero pode indicar fim do arquivo ou fatia vazia. Falhas geram Read.
+TempFile::read_exact Repete leituras até preencher buf. Retorna UnexpectedEof se os dados terminarem antes. Parte de buf pode ter sido modificada.
+TempFile::close Consome o arquivo e relata Close em caso de falha. Evita outra tentativa sobre um número de descritor possivelmente reutilizado.
+TempFile::drop Fecha automaticamente e descarta o resultado. Use close quando precisar observar falhas.
+Channel Fila FIFO de até N valores usize. Os campos privados gate e closed controlam acesso e encerramento. head aponta para a saída, len conta itens e slots guarda os valores.
+channel.Error Busy indica disputa pelo acesso. Empty e Full refletem ocupação. Closed sinaliza encerramento, Timeout indica prazo esgotado e Clock preserva o erro de tempo.
+Channel::new Cria uma fila aberta e vazia. N deve ser maior que zero ou a asserção falha.
+Channel::default Equivale a new com a mesma capacidade N.
+Channel::try_send Tenta inserir value uma vez. Pode retornar Busy, Closed ou Full sem inserir o valor.
+Channel::try_recv Retira o item mais antigo. Pode retornar Busy ou Empty. Após o fechamento, esgota os itens antes de retornar Closed.
+Channel::try_close Tenta impedir novos envios sem descartar itens pendentes. Pode retornar Busy.
+Channel::send_timeout Tenta enviar value e repete em caso de disputa ou fila cheia até limit. Propaga Closed, Timeout ou Clock.
+Channel::recv_timeout Tenta receber e repete em caso de disputa ou fila vazia até limit. Retorna um valor, Closed, Timeout ou Clock.
+Worker Guarda um identificador opcional privado. Ao consumi-lo, join retira o identificador para impedir uma segunda espera.
+thread.Error Create guarda o código de criação da thread. Join guarda o código da espera.
+spawn Executa task uma vez em uma thread e devolve Worker ou Create. A referência precisa durar todo o programa e permitir compartilhamento entre threads.
+Worker::join Consome o Worker e aguarda o fim da tarefa. Retorna Join com o código nativo em caso de falha.
+Worker::drop Aguarda a tarefa se ainda houver um identificador. Pode bloquear e ignora o erro da espera.
+Instant Guarda uma Duration privada obtida do relógio monotônico. Compare instantes da mesma origem.
+time.Error Clock indica falha de consulta, Range indica intervalo inválido e Sleep indica falha ou interrupção da espera.
+Instant::now Captura o instante monotônico atual. Pode propagar Clock ou Range.
+Instant::elapsed Mede o intervalo desde o instante capturado. Uma diferença negativa gera Range.
+realtime Retorna a duração desde a época Unix segundo o relógio do sistema. Ajustes de hora afetam a leitura.
+resolution Obtém a resolução do relógio monotônico como Duration. O escalonador pode introduzir atrasos maiores.
+monotonic Devolve uma duração desde uma origem indefinida. Use diferenças para medir intervalos.
+sleep Suspende a thread por duration em uma tentativa. Segundos fora de i64 geram Range. Interrupção gera Sleep.
+Ps5Heap Alocador sem campos. A aplicação pode instalá-lo uma vez com o atributo global_allocator para usar a memória da plataforma.
+try_buffer Requer o recurso alloc fora dos testes. Reserva len bytes no alocador global ativo, preenche com zeros e retorna Vec ou TryReserveError.
+Ps5Heap::alloc Recebe tamanho e alinhamento em layout. Devolve o endereço do bloco ou um ponteiro nulo.
+Ps5Heap::dealloc Exige ptr vivo do mesmo alocador e o Layout original. O bloco fica inválido após a liberação.
+stats Retorna uma cópia aproximada de HeapStats. O tipo é reexportado de ps5_sys. Os contadores podem mudar durante a consulta.
+trim Solicita a devolução de memória ociosa das arenas. Não garante uma quantidade mínima liberada.
+Timespec tv_sec conta segundos e tv_nsec a fração em nanossegundos. O módulo time exige segundos não negativos e fração entre 0 e 999999999.
+NotifyRequest reserved contém 45 bytes zerados pelo wrapper. message guarda o texto com o terminador NUL incluído na capacidade.
+Pthread Identificador opaco de thread. A representação depende do alvo indicado por cfg.
+CLOCK_MONOTONIC Identificador do relógio monotônico para o alvo selecionado. Use a constante do módulo.
+mkdtemp Substitui o sufixo XXXXXX do modelo gravável terminado em NUL. Retorna o caminho do diretório criado ou um ponteiro nulo.
+rmdir Remove um diretório vazio indicado por path. Retorna zero ou -1.
+rename Troca o caminho old por new. Retorna zero ou -1.
+clock_gettime Preenche out com a leitura de clock. Zero indica sucesso.
+clock_getres Preenche out com a resolução de clock. Zero indica sucesso.
+nanosleep Aguarda request. remaining pode receber o tempo restante em caso de interrupção. Zero indica sucesso.
+pthread_create Grava a thread em thread e chama start com arg. attrs nulo seleciona padrões. Retorna zero ou código de erro.
+pthread_join Aguarda thread. result pode receber o ponteiro devolvido pela tarefa. Retorna zero ou código de erro.
+usleep Suspende a thread por microseconds microssegundos. Verifique se o retorno é zero.
+mkstemp Substitui XXXXXX no modelo gravável, cria o arquivo e devolve o descritor ou -1.
+unlink Remove a entrada path. Um descritor já aberto continua válido. Retorna zero ou -1.
+close Fecha fd. Zero indica sucesso. Evite repetir a operação após uma falha.
+write Lê até len bytes de buf e grava em fd. Retorna a quantidade gravada ou -1. A gravação pode ser parcial.
+read Grava até len bytes em buf a partir de fd. Retorna o total, zero no fim para leitura não vazia ou -1 em erro.
+lseek Aplica offset em bytes em relação à origem whence e retorna a posição absoluta ou -1.
+ftruncate Define o tamanho de fd para length bytes. Retorna zero ou -1.
+sceKernelSendNotificationRequest Recebe request gravável e size em bytes. O wrapper passa zero em first e last e traduz códigos diferentes de zero para System.

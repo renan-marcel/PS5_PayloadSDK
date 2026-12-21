@@ -18,7 +18,7 @@ export function home(repo,version) {
   <div class="wrap portal"><h2>Guias e referências</h2><div class="cards">
     ${cards.map(([id,title,body,icon])=>`<a href="${id}.html"><div class="symbol">${icon}</div><h3>${title}<span>→</span></h3><p>${body}</p></a>`).join('')}
   </div>
-  <section class="api"><div><h2>Referência da API Rust</h2><p>Documentação gerada pelo Rustdoc para a versão ${version}.</p></div>
+  <section class="api"><div><h2><a href="referencia.html">Referência do SDK →</a></h2><p>Consulte as interfaces C, C++ e Rust ou abra o Rustdoc ${version}.</p></div>
   <a href="api/ps5_platform/index.html">ps5-platform ${arrow}</a><a href="api/ps5_sys/index.html">ps5-sys ${arrow}</a></section>
   <section class="status"><h2>Validação no console</h2><p>As 135 etapas da <a href="rc.html">v1.0.0-rc.1</a> passaram no PS5. A versão estável mantém os mesmos fontes Rust e C e foi validada no Docker. <a href="roadmap.html">Ver histórico →</a></p></section></div>`
 }
@@ -34,7 +34,7 @@ export function layout({p,pages,toc,repo,version,api,esc,next,article}) {
   <title>${esc(p.title)} · PS5 Payload SDK</title><meta name="description" content="${esc(p.title)} — documentação do PS5 Payload SDK para Rust, C e C++.">
   <link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css"><script defer src="app.js"></script></head>
   <body class="${isHome?'home':'doc'}"><a class="skip" href="#main">Ir para o conteúdo</a>
-  <header><div class="wrap bar">${logo}<nav><a href="inicio.html">Guias</a><a href="api/ps5_platform/index.html">API Rust</a><a href="v1.html">Versões</a></nav>
+  <header><div class="wrap bar">${logo}<nav><a href="inicio.html">Guias</a><a href="referencia.html">Referência</a><a href="v1.html">Versões</a></nav>
   <button class="open" aria-label="Buscar na documentação"><svg viewBox="0 0 24 24" width="18" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><span>Buscar</span><kbd>Ctrl K</kbd></button>
   <a href="${repo}" class="github">GitHub ${arrow}</a><button class="menu" aria-label="Abrir navegação" aria-controls="nav" aria-expanded="false">☰</button></div></header>
   <div class="${isHome?'':'wrap grid'}"><nav id="nav" aria-label="Documentação">${nav}</nav><main id="main">

@@ -1,6 +1,6 @@
 # PS5_PayloadSDK
 
-[Documentação em português](https://renan-marcel.github.io/PS5_PayloadSDK/) · [Rust API](https://renan-marcel.github.io/PS5_PayloadSDK/api/ps5_platform/) · [Rust SDK releases](https://github.com/renan-marcel/PS5_PayloadSDK/releases)
+[Documentação em português](https://renan-marcel.github.io/PS5_PayloadSDK/) · [Referência C, C++ e Rust](Docs/Referencia.md) · [Rust API](https://renan-marcel.github.io/PS5_PayloadSDK/api/ps5_platform/) · [Rust SDK releases](https://github.com/renan-marcel/PS5_PayloadSDK/releases)
 
 ## Rust SDK v1.0.0
 

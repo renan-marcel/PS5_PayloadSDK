@@ -151,3 +151,8 @@ dialog button{background:none;color:var(--blue);border:0}
  .cases label{flex-direction:column;align-items:stretch}
  footer .wrap{gap:12px}
 }
+
+.signature{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.6}
+.signature+p+p{font-size:13px;color:var(--muted)}
+aside a,.mobileToc a,.results a,article h3 code{overflow-wrap:anywhere}
+article h3:target{color:var(--blue)}

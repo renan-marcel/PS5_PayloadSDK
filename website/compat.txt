@@ -1,0 +1,150 @@
+ps5_regex re_nsub conta subexpressões, re_endp delimita o padrão quando aplicável. re_magic e re_g são internos. Libere o padrão compilado com regfree.
+ps5_regmatch rm_so indica o início e rm_eo o fim exclusivo da correspondência em bytes. -1 indica grupo ausente.
+ps5_gmtime_r Converte time para UTC sob mutex. Retorna result preenchido ou NULL.
+ps5_localtime_r Converte time para hora local sob mutex. Retorna result preenchido ou NULL.
+ps5_arc4random Gera inteiro de 32 bits com SplitMix64. Inadequado para segredos.
+ps5_arc4random_buf Preenche bytes posições de buffer com dados pseudoaleatórios sem garantia criptográfica.
+ps5_arc4random_uniform Retorna inteiro pseudoaleatório inferior a bound ou zero para limites menores que dois.
+ps5_statvfs Preenche result com valores simulados de volume gravável e 16 GiB livres. Não mede o espaço disponível em path.
+ps5_fstatvfs Versão por descritor fd da estimativa simulada de statvfs.
+ps5_statfs Escreve dados simulados em result no formato struct statfs do FreeBSD.
+ps5_fstatfs Equivalente por descritor da resposta simulada de statfs.
+ps5_umask Ignora mask e devolve zero. A configuração não persiste.
+ps5_fork Criação de processo indisponível. Falha com ENOSYS.
+ps5_setsid Criação de sessão indisponível. Falha com EPERM.
+ps5_wait4 Sem processos filhos para aguardar. Falha com ECHILD.
+ps5_strcasestr Busca needle em haystack ignorando diferenças de caixa ASCII. Retorna a primeira ocorrência ou NULL.
+ps5_getpwuid_r Consulta simulada por uid. Retorna zero com *result nulo por ausência de cadastro.
+ps5_getpwuid Retorna NULL para qualquer uid.
+ps5_getpwnam_r Consulta simulada por name. Nenhuma conta é encontrada.
+ps5_posix_madvise Aplica advice à faixa address de length bytes. Devolve diretamente o número do erro ou zero.
+ps5_strsignal Devolve descrição textual de signal com indicação para sinal desconhecido.
+ps5_memccpy Copia até size bytes de source para destination. Para após c e retorna o endereço seguinte no destino ou NULL se ausente.
+ps5_times Preenche buffer com tempos de CPU e devolve a contagem de ticks.
+ps5_sockatmark Consulta se fd alcançou a marca de dados fora de banda.
+ps5_accept4 Aceita conexão em fd e aplica flags ao novo descritor. address e length recebem dados do par. Retorna o descritor ou -1.
+ps5_getpagesizes Informa uma página de 16 KiB. sizes é a saída e count limita a quantidade de entradas.
+ps5_pthread_getaffinity_np Grava em set de size bytes a máscara das CPUs permitidas para thread.
+ps5_pthread_setaffinity_np Lê de set com size bytes a máscara solicitada para thread.
+ps5_realpath Normaliza path e verifica os componentes por stat. Retorna o caminho absoluto ou NULL com erro como ENOENT ou ENOTDIR.
+ps5_sysconf Consulta a configuração name. A contagem de CPUs considera as permitidas à aplicação.
+ps5_posix_fallocate Garante comprimento mínimo offset + length para fd. Retorna zero ou código de erro.
+ps5_access Testa path conforme mode. Retorna zero ou -1 com errno. A operação real ainda pode falhar.
+ps5_utimensat Ajusta acesso e modificação de path relativo a directory com precisão de microssegundos.
+ps5_futimens Ajusta os dois horários de fd com precisão de microssegundos.
+ps5_clock_nanosleep Espera conforme clock e flags. Converte prazo absoluto em duração. remaining recebe o intervalo residual quando aplicável.
+ps5_getaddrinfo Consulta de node e service indisponível nesta implementação. Trate o código de erro antes de acessar result.
+ps5_freeaddrinfo Rotina de compatibilidade para descarte de info.
+ps5_gai_strerror Traduz error da família EAI para texto.
+ps5_gethostbyaddr Consulta por endereço indisponível. Nenhuma entrada é devolvida.
+ps5_gethostbyname Consulta por nome indisponível. Nenhuma entrada é devolvida.
+ps5_getnameinfo Conversão de endereço para nome indisponível. Verifique o erro antes de ler host ou service.
+ps5_if_nameindex Enumeração de interfaces indisponível. Não há lista válida para percorrer.
+ps5_if_freenameindex Rotina de compatibilidade para descarte da lista de interfaces.
+ps5_if_nametoindex Consulta de índice por name indisponível. Zero indica falha.
+ps5_if_indextoname Consulta de nome por index indisponível. NULL indica falha.
+ps5_getcwd Reconstrói o caminho do diretório atual. Retorna o caminho ou NULL se a consulta falhar.
+ps5_opendir Abre path para leitura de diretório. Retorna DIR ou NULL. Use closedir ao terminar.
+ps5_fdopendir Cria um fluxo de diretório sobre fd. Após sucesso feche pelo fluxo.
+ps5_readdir Retorna a próxima entrada ou NULL. Copie os dados necessários antes de avançar.
+ps5_rewinddir Reinicia a leitura de directory.
+ps5_dirfd Consulta o descritor associado ao fluxo directory.
+ps5_closedir Fecha o descritor e libera o fluxo. Retorna zero ou -1.
+ps5_openat Abre name em relação a directory com flags e modo adicional para criação. Retorna fd ou -1.
+ps5_unlinkat Remove a entrada name relativa a directory conforme flags. Retorna zero ou -1.
+ps5_fchmodat Altera mode de name relativo a directory. Verifique o retorno antes de assumir sucesso.
+ps5_fstatat Consulta name relativo a directory e preenche status conforme flags.
+ps5_mkdirat Cria name sob directory com mode. Retorna zero ou -1.
+ps5_renameat Renomeia from para to resolvendo os dois diretórios separadamente. Retorna zero ou -1.
+ps5_qsort_r Ordena base no lugar com count elementos de size bytes. A variante FreeBSD passa thunk antes dos elementos a compare.
+ps5_mkstemps Substitui seis X antes do sufixo de suffix_length bytes em path_template gravável. Retorna fd ou -1.
+ps5_tmpfile Cria fluxo temporário de leitura e escrita removendo o nome na criação. Feche o FILE após usar.
+ps5_mkstemp Cria arquivo substituindo seis X finais no modelo mutável. Retorna fd ou -1. O nome permanece até unlink.
+ps5_isatty Retorna zero com ENOTTY ou EBADF para descritor fechado.
+ps5_link Criação de link físico indisponível. Retorna -1.
+ps5_symlink Criação de link simbólico indisponível. Retorna -1.
+ps5_readlink Não há links simbólicos disponíveis. Verifique o erro antes de usar buffer.
+ps5_fchown Mudança de proprietário e grupo indisponível. Retorna falha.
+ps5_openlog Aceita ident, option e facility sem alterar a identidade do log.
+ps5_popen Não cria subprocessos. Retorna NULL com ENOSYS.
+ps5_pclose Não há subprocesso para aguardar. Falha com ENOSYS.
+ps5_open_memstream Abre fluxo de escrita em memória. Mantenha as saídas buffer e size vivas até fechar. Libere o buffer final com free.
+__wrap_fclose Fecha stream e conclui a atualização de um fluxo de memória.
+__wrap_fflush Sincroniza stream e atualiza as saídas do fluxo de memória.
+ps5_memfd_create Cria descritor anônimo. Ignora name e aceita apenas a opção de fechamento na execução. Flags inválidas geram EINVAL.
+ps5___xuname Preenche names com informações do sistema usando length como limite de campo.
+ps5_newlocale Aceita a localidade C, POSIX ou nome vazio. Verifique se o retorno é nulo.
+ps5_freelocale Finaliza o uso do identificador de localidade.
+ps5_strtod_l Converte s para double e indica em end onde parou.
+ps5_strtof_l Converte s para float e indica em end onde parou.
+ps5_localeconv Retorna convenções da localidade C com ponto decimal.
+ps5_localeconv_l Consulta as convenções fixas de C para o identificador locale.
+ps5_nl_langinfo Retorna o texto de item ou texto vazio quando indisponível.
+ps5_nl_langinfo_l Consulta item segundo a localidade C.
+ps5_strtoll_l Converte s em inteiro com sinal na base indicada e atualiza end.
+ps5_strtoull_l Converte s em inteiro sem sinal na base indicada e atualiza end.
+ps5_strtold_l Converte s em long double e atualiza end.
+ps5_snprintf_l Formata em out limitado por size. Verifique retorno negativo ou maior ou igual à capacidade.
+ps5_sscanf_l Interpreta in conforme format e devolve a contagem de atribuições ou EOF.
+ps5_asprintf_l Aloca a saída formatada em *out. Em sucesso libere o texto com free.
+ps5_strcoll_l Compara a e b na localidade C. O sinal do retorno indica a ordem.
+ps5_strxfrm_l Escreve a chave de ordenação de in em out com limite size e devolve o comprimento necessário.
+ps5_strftime_l Formata time em out com limite size. Retorna a quantidade de caracteres ou zero.
+ps5_wcscoll_l Compara duas cadeias largas. O sinal do retorno indica a ordem.
+ps5_wcsxfrm_l Calcula a chave de ordenação larga de in com limite size em caracteres largos.
+ps5_btowc_l Converte o byte c em caractere largo ou WEOF.
+ps5_wctob_l Converte c em byte único ou retorna EOF.
+ps5_iswctype_l Testa se c pertence à categoria class_mask.
+ps5_mbrlen_l Examina até n bytes de s usando state para medir o próximo caractere.
+ps5_mbrtowc_l Decodifica até n bytes de s em out atualizando state.
+ps5_mbsrtowcs_l Converte *in para até size caracteres largos em out e mantém o estado da conversão.
+ps5_mbsnrtowcs_l Limita também a entrada a in_bytes bytes ao converter para caracteres largos.
+ps5_wcrtomb_l Codifica c em out e atualiza state. Retorna o número de bytes ou indicador de erro.
+ps5_wcsnrtombs_l Converte até in_chars caracteres largos para até size bytes em out.
+ps5_mbtowc_l Converte o próximo caractere de s em out usando no máximo n bytes.
+ps5____mb_cur_max_l Consulta o número máximo de bytes por caractere da localidade.
+ps5____runetype_l Obtém os indicadores de classificação de c.
+ps5____tolower_l Retorna a forma minúscula de c quando definida.
+ps5____toupper_l Retorna a forma maiúscula de c quando definida.
+ps5___runes_for_locale Obtém a tabela de caracteres e informa o limite de byte único em mb_sb_limit.
+ps5_catopen Catálogos de mensagens indisponíveis. A abertura falha.
+ps5_catgets Devolve fallback para a mensagem solicitada.
+ps5_catclose Encerra a consulta ao catálogo indisponível.
+ps5_backtrace Grava até size endereços em frames e devolve o total coletado.
+ps5_backtrace_symbols_fd Escreve a representação de count quadros em fd.
+ps5___cxa_thread_atexit_impl Registra destructor para object no fim da thread. Os callbacks rodam na ordem inversa ao registro.
+ps5_dladdr Consulta de símbolo por address indisponível para o executável. Verifique o retorno antes de ler info.
+ps5_pthread_exit Executa destrutores locais da thread e a encerra com value. Não retorna.
+ps5_thread_stacks Informa em live e cached as contagens de pilhas em uso e em cache.
+ps5___assert Relata a expressão, função, arquivo e linha da asserção e termina a execução.
+ps5___memset_chk Verifica length contra destination_length antes de preencher destination com value.
+ps5_regcomp Compila pattern com cflags em preg. Zero indica sucesso. Libere com regfree.
+ps5_regexec Procura o padrão em string usando eflags e grava até nmatch intervalos em pmatch. Zero indica correspondência.
+ps5_regfree Libera recursos internos do padrão compilado em preg.
+ps5_regerror Converte code em texto com capacidade size e informa o tamanho necessário.
+ps5_join_path Combina directory e name em out com limite size para os testes no host.
+uufsd d_name, d_fd e d_ufs identificam imagem, descritor e versão. d_bsize mede o bloco. d_sblock, d_sbcsum e d_sbunion descrevem o superbloco. d_inoblock guarda inodes entre d_inomin e d_inomax. d_cgunion, d_ccg e d_lcg mantêm o grupo e os índices de leitura. d_error guarda o diagnóstico e d_mine o controle de recursos próprios.
+bread Lê no disco o bloco indicado para o buffer de saída com tamanho em bytes. Retorna quantidade lida ou -1.
+bwrite Grava no bloco indicado os bytes do buffer de entrada. Retorna quantidade gravada ou -1.
+berase Apaga a faixa indicada por início e extensão no disco.
+cgballoc Reserva bloco no grupo atual e retorna o endereço ou zero.
+cgbfree Devolve o bloco indicado com o tamanho informado e grava o grupo. Retorna zero ou -1.
+cgialloc Aloca inode no grupo atual e devolve seu número ou zero.
+cgread Lê o próximo grupo e avança o índice. Retorna 1 em sucesso, 0 no fim ou -1 em erro.
+cgread1 Lê o grupo do índice fornecido. Retorna 1 em sucesso, 0 no fim ou -1 em erro.
+cgwrite Grava o último grupo lido. Retorna zero ou -1.
+cgwrite1 Grava o grupo no índice informado. Retorna zero ou -1.
+getino Localiza o inode pelo número e preenche o ponteiro e o tipo de saída. O buffer pertence ao disco.
+putino Persiste o bloco de inodes mantido no disco em memória.
+sbread Lê o superbloco e inicializa as informações do sistema de arquivos.
+sbwrite Grava o superbloco. O segundo argumento controla a atualização das cópias.
+ufs_disk_close Fecha o descritor e libera recursos próprios do contexto.
+ufs_disk_fillout Inicializa o contexto pelo nome e lê o superbloco.
+ufs_disk_fillout_blank Inicializa a estrutura pelo nome sem ler o superbloco.
+ufs_disk_write Solicita acesso de escrita para o contexto aberto.
+ffs_clrblock Limpa no mapa os bits do bloco indicado.
+ffs_clusteracct Atualiza a contabilidade de agrupamentos conforme o bloco e o incremento.
+ffs_fragacct Atualiza o vetor de contagens de fragmentos conforme mapa e incremento.
+ffs_isblock Verifica se o bloco está inteiramente livre no mapa.
+ffs_isfreeblock Verifica se todos os bits do bloco estão limpos no mapa.
+ffs_setblock Marca no mapa os bits do bloco indicado.

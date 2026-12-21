@@ -23,3 +23,17 @@ O resultado fica em `website/dist`. Para testar a busca, sirva essa pasta por HT
 ## Atualizar a API
 
 O gerador verifica o SHA-256 de rust-api.tar.gz antes de extraí-lo. Ao promover outra versão, atualize a versão e o hash no gerador com os valores da release testada. Revise também as notas, o resumo de validação e os links de download. A pasta `website/.cache` guarda o arquivo conferido para builds locais posteriores.
+
+## Atualizar a referência
+
+O [índice do SDK](Referencia.md) organiza as páginas em `Docs/API`. O extrator [symbols.mjs](../website/symbols.mjs) usa as gramáticas de C, C++ e Rust para obter assinaturas e linhas de origem nos arquivos selecionados. Ao criar um módulo, inclua seu caminho no extrator e registre a seção em [reference.mjs](../website/reference.mjs).
+
+Edite as descrições em `website/platform.txt`, `compat.txt`, `rust.txt` ou `internal.txt`. Cada linha começa pela chave do símbolo seguida de espaço e descrição. Os contratos dos exemplos C++ ficam no gerador. Revise comportamento, unidades e erros sempre que a implementação mudar, mesmo que a assinatura permaneça igual.
+
+```powershell
+npm --prefix website run reference
+npm --prefix website run build
+git diff -- Docs/API
+```
+
+Inclua os arquivos gerados no mesmo commit. O build compara o Markdown com a saída do gerador e rejeita contratos ausentes ou sem símbolo. A validação automática não avalia o significado do texto.
