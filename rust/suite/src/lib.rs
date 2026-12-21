@@ -26,6 +26,7 @@ mod memory;
 mod batch;
 mod interop;
 mod stress;
+mod ecosystem;
 
 extern "C" {
     fn suite_quick() -> c_int;
@@ -95,7 +96,7 @@ fn check(step: usize) -> Check {
             Err(Error::Unlink) => Err("FS FAIL UNLINK"),
             Err(Error::Write) => Err("FS FAIL WRITE"),
             Err(Error::Seek) => Err("FS FAIL SEEK"),
-            Err(Error::Read) => Err("FS FAIL READ"),
+            Err(Error::Read | Error::UnexpectedEof) => Err("FS FAIL READ"),
             Err(Error::Close) => Err("FS FAIL CLOSE"),
         },
         9 => threads::check(),

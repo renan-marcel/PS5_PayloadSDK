@@ -1,5 +1,22 @@
 # Uso do PS5_PayloadSDK em projetos Rust
 
+## Rust SDK v0.3.0
+
+Para começar, use um clone Git do fork com Git, PowerShell e Docker Compose para Linux x86-64. Execute `.\docker\rust-test\test.ps1` na raiz. O script exporta os fontes C de HEAD com Git, baixa o SDK base e verifica seu hash. O Docker baixa as dependências Rust fixadas no lockfile durante a construção da imagem. O Cargo trabalha offline durante os testes.
+
+O build mantém a descrição da ferramenta em `toolchain.txt`, as dependências em `features.txt` e a documentação em `rust-api.tar.gz` dentro de `artifacts/rust/<id>`. Extraia a documentação e abra `ps5_platform/index.html`. Consulte as [notas da versão](releases/v0.3.0.md).
+
+### Novas APIs
+
+| Interface | Uso e limites |
+| --- | --- |
+| `heap::try_buffer` | Vetor inicializado com zeros. Ative a feature `alloc` e escolha o alocador global da aplicação. |
+| `TempFile::read_exact` | Trata leituras parciais e retorna `Error::UnexpectedEof` se faltarem bytes. Adicione essa variante aos matches exaustivos. |
+| `thread::spawn` | Recebe uma referência estática a uma função ou closure compartilhável. `join()` informa erros. Descartar o handle espera pelo término e ignora erros. |
+| `time::Instant` | `now()` e `elapsed()` usam o relógio monotônico e retornam `Result`. |
+
+A etapa 60 agora executa uma verificação adicional com [três crates](../rust/suite/src/ecosystem.rs). Um worker armazena as coordenadas em ArrayVec e calcula a hipotenusa com libm. A aplicação codifica o valor 5 em little-endian, grava em arquivo temporário e lê de volta com byteorder. Os avisos CRATES FAIL identificam o ponto de falha. Essa extensão passou no Docker e ainda aguarda confirmação no PS5.
+
 ## Teste único no console
 
 O build padrão gera apenas **`C:\Dev\output\suite.elf`**. O [programa em Rust](../rust/suite/src/lib.rs) executa as 60 etapas em sequência. O mesmo main e o mesmo alocador permanecem ativos durante todo o teste. As etapas 1 e 2 usam a ponte C, a 4 chama diretamente a função de notificação do SDK, a 5 verifica a API segura e a 6 compara o endereço do main Rust com o símbolo visto pelo C.

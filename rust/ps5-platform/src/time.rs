@@ -2,6 +2,18 @@
 use core::time::Duration;
 use ps5_sys::Timespec;
 
+/// Monotonic instant, independent of wall clock corrections.
+#[derive(Clone, Copy, Debug, PartialOrd, Ord, PartialEq, Eq)]
+pub struct Instant(Duration);
+
+impl Instant {
+    pub fn now() -> Result<Self, Error> { monotonic().map(Self) }
+
+    pub fn elapsed(self) -> Result<Duration, Error> {
+        monotonic()?.checked_sub(self.0).ok_or(Error::Range)
+    }
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub enum Error {
     Clock,
@@ -68,8 +80,10 @@ mod tests {
 
     #[test]
     fn reads_monotonic_interval() {
+        let instant = Instant::now().unwrap();
         let start = monotonic().unwrap();
         sleep(Duration::from_millis(2)).unwrap();
+        assert!(instant.elapsed().unwrap() >= Duration::from_millis(2));
         assert!(monotonic().unwrap() >= start + Duration::from_millis(2));
     }
 }

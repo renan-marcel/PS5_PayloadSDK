@@ -15,7 +15,7 @@ pub extern "C" fn main(_: c_int, _: *mut *mut c_char, _: *mut *mut c_char) -> c_
         Err(Error::Unlink) => "FS FAIL UNLINK",
         Err(Error::Write) => "FS FAIL WRITE",
         Err(Error::Seek) => "FS FAIL SEEK",
-        Err(Error::Read) => "FS FAIL READ",
+        Err(Error::Read | Error::UnexpectedEof) => "FS FAIL READ",
         Err(Error::Close) => "FS FAIL CLOSE",
     };
     if ps5_platform::notify(text).is_err() { 2 } else if result == Ok(true) { 0 } else { 1 }
