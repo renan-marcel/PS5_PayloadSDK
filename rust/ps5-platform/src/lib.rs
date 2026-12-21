@@ -1,5 +1,6 @@
 //! Safe interfaces for no_std applications linked with PS5_PayloadSDK.
 #![no_std]
+#![deny(unsafe_op_in_unsafe_fn)]
 
 pub mod heap;
 pub mod fs;
@@ -50,7 +51,8 @@ mod tests {
     unsafe extern "C" fn sceKernelSendNotificationRequest(
         _: i32, req: *mut NotifyRequest, _: usize, _: i32,
     ) -> i32 {
-        let bytes = &(*req).message;
+        // notify passes a fully initialized request for this synchronous call.
+        let bytes = unsafe { &(*req).message };
         if bytes[3074] != 0 { return -1; }
         if bytes.starts_with(b"fail") { return -42; }
         0

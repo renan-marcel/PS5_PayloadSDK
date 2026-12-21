@@ -1,6 +1,29 @@
 # Uso do PS5_PayloadSDK em projetos Rust
 
-## Rust SDK v0.8.0-dev
+## Rust SDK v0.9.0-dev
+
+### Estabilidade e API candidata
+
+A [verificação das assinaturas públicas](../rust/ps5-platform/tests/candidate.rs) cobre notificações, arquivos, heap, threads, canais e relógios. O Docker compila esse contrato de uso com e sem a feature alloc. As assinaturas verificadas são a referência para preparar a v1.0. Mudanças incompatíveis exigem revisão do teste e da documentação. A verificação não cobre todas as propriedades da ABI nem garante compatibilidade de comportamento.
+
+A suíte mantém as 135 etapas. O build padrão executa dez processos Linux independentes e compara os avisos de cada etapa com os esperados. Para uma regressão mais longa, execute na raiz do repositório
+
+```powershell
+.\docker\rust-test\test.ps1 -Runs 100
+```
+
+O parâmetro aceita de 1 a 500 execuções no Docker. O console executa uma única vez. O modo -Quick continua cobrindo 121–135. Os resultados completos ficam em artifacts/rust/&lt;id&gt;.
+
+| Arquivo | Conteúdo |
+| --- | --- |
+| runs.csv | Número da execução, duração em milissegundos e pico de bytes do heap Rust |
+| stability.txt | Versão, número de execuções, modo do ELF, tamanho em bytes, mínimo, mediana, máximo, maior pico de heap e ambiente Linux |
+| sdk-revision.txt e toolchain.txt | Commit exportado e versões do compilador e das ferramentas |
+| suite.linked-symbols e suite.map | Símbolos locais e mapa de ligação para diagnóstico |
+
+As pausas de exibição são aceleradas no Linux. Os tempos do Docker não estimam a duração no console. Cada processo inicia com estado limpo. O ensaio não mede uso contínuo durante horas nem vazamentos entre execuções no mesmo processo.
+
+O campo HEAP representa o pico da soma dos tamanhos solicitados pelas alocações Rust simultaneamente ativas no alocador da suíte. A contagem exclui pilha, alocações C diretas, metadados e arredondamentos do alocador. O lote rápido pode registrar zero, pois usa buffers fixos.
 
 A suíte completa cobre 135 etapas. O modo rápido executa 121 a 135. As etapas 91 a 135 aguardam confirmação no PS5. Consulte o [roadmap](Roadmap.md).
 
@@ -68,7 +91,7 @@ Essas etapas usam o código do modelo incluído no SDK. Alterações feitas na c
 
 A biblioteca oferece [Channel<N>](../rust/ps5-platform/src/channel.rs), uma fila FIFO de valores usize com capacidade fixa positiva e sem heap. As operações try_send, try_recv e try_close retornam Busy se outra operação estiver em andamento. Após o fechamento, as mensagens pendentes continuam disponíveis. Os métodos send_timeout e recv_timeout tentam imediatamente e usam o relógio monotônico para limitar as novas tentativas, com pausas de até 1 ms. O escalonamento pode prolongar a espera real. A fila não garante prioridade entre concorrentes.
 
-No Docker, a suíte completa roda dez vezes. Um teste separado força a falha de criação do segundo produtor na etapa 104 e verifica se a etapa 105 ainda passa. O usuário confirmou no PS5 o lote rápido 76–90 da v0.5.0-dev (6f73121).
+No Docker, a suíte completa roda dez vezes por padrão. Um teste separado força a falha de criação do segundo produtor na etapa 104 e verifica se a etapa 105 ainda passa. O usuário confirmou no PS5 o lote rápido 76–90 da v0.5.0-dev (6f73121).
 
 ### Etapas 76 a 90 — arquivos e diretórios
 
@@ -261,12 +284,12 @@ Há uma pausa programada de quatro segundos entre avisos. A suíte completa tem 
 [133/135] REF DELIVERY OK
 [134/135] REF CONFIG OK
 [135/135] REFERENCE APP OK
-TOTAL 135 | OK 135 | FALHAS 0 | PULADAS 0 | v0.8.0-dev | 540350ms
+TOTAL 135 | OK 135 | FALHAS 0 | PULADAS 0 | v0.9.0-dev | 540350ms | HEAP 65536B
 ```
 
 ### Resumo final
 
-Os dois modos acrescentam a versão e o tempo decorrido em milissegundos, incluindo as pausas. O tempo acima é ilustrativo. Se o relógio estiver indisponível, o relatório mostra N/D.
+Os dois modos acrescentam a versão e o tempo decorrido em milissegundos, incluindo as pausas. O tempo e o pico de heap acima são ilustrativos. Se o relógio estiver indisponível, o relatório mostra N/D.
 
 O aviso de cada etapa mostra o resultado individual. A última notificação soma sucessos, falhas e etapas puladas. O relatório inclui os números das primeiras cinco falhas e indica com reticências se houver mais. A contagem cobre todas as etapas do modo escolhido.
 

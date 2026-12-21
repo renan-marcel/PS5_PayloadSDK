@@ -45,7 +45,7 @@ Os lotes de 15 são uma proposta para os testes de funcionalidade. A partir da v
 | v0.6.0 | 91–105 | Concorrência. Validar canais limitados, prazos, encerramento coordenado e liberação de recursos. |
 | v0.7.0 | 106–120 | Criar projetos externos. Compilar um aplicativo de exemplo fora da árvore do SDK e verificar configurações com e sem alloc. |
 | v0.8.0 | 121–135 | Aplicação de referência. Combinar processamento em thread, dados binários e arquivos. Verificar o resultado também no PS5. |
-| v0.9.0 | Regressão | Congelar a API candidata, medir tempo e memória em execuções repetidas e registrar ambientes e limitações. |
+| v0.9.0 | Regressão | [API candidata e ensaio de estabilidade](Rust.md). Conferir as 135 etapas no console, registrar versão, firmware, duração e pico do heap Rust. |
 | v1.0.0-rc.1 | Aceitação | Reproduzir o build a partir de um clone limpo, validar documentação e suíte no console e corrigir bloqueios. |
 | v1.0.0 | Estável | Publicar API versionada, política de compatibilidade, guia de migração, exemplos, documentação e resultados de validação. |
 

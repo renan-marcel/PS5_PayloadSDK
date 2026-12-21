@@ -7,13 +7,13 @@ pub fn check(step: usize) -> Check {
         61 => VERSION == ps5_platform::VERSION,
         62 => {
             let mut line = Line::new();
-            let bytes = [b'x'; 128];
+            let bytes = [b'x'; crate::LINE_SIZE];
             let full = core::str::from_utf8(&bytes).map_err(|_| "REPORT FAIL ASCII")?;
             line.write_str(full).is_ok() && line.write_str("!").is_err() && line.text() == full
         }
         63 => {
             let mut line = Line::new();
-            let bytes = [b'a'; 127];
+            let bytes = [b'a'; crate::LINE_SIZE - 1];
             let prefix = core::str::from_utf8(&bytes).map_err(|_| "REPORT FAIL ASCII")?;
             line.write_str(prefix).is_ok() && line.write_str("é").is_err()
                 && line.write_str("!").is_ok() && line.text().ends_with('!')
@@ -53,7 +53,7 @@ pub fn check(step: usize) -> Check {
         73 => {
             let mut report = Report::default();
             for id in 61..=66 { report.record(id, false, false); }
-            report.render(true, None).text().contains("IDs 61 62 63 64 65 ... |")
+            report.render(true, None, 0).text().contains("IDs 61 62 63 64 65 ... |")
         }
         74 => {
             let mut file = TempFile::new().map_err(|_| "RECOVERY FAIL CREATE")?;
@@ -67,9 +67,9 @@ pub fn check(step: usize) -> Check {
             report.record(1, false, false);
             report.record(2, true, false);
             report.record(3, false, true);
-            report.render(false, Some(42)).text() == concat!(
+            report.render(false, Some(42), 513).text() == concat!(
                 "TOTAL 3 | OK 1 | FALHAS 1 | PULADAS 1 | IDs 01 | v",
-                env!("CARGO_PKG_VERSION"), " | 42ms")
+                env!("CARGO_PKG_VERSION"), " | 42ms | HEAP 513B")
         }
         _ => return Err("UNKNOWN STEP"),
     };

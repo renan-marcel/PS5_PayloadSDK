@@ -1,4 +1,5 @@
 #![no_std]
+#![deny(unsafe_op_in_unsafe_fn)]
 
 extern crate alloc;
 use alloc::{string::String, vec::Vec};
@@ -44,6 +45,8 @@ extern "C" {
 }
 
 static LIVE: AtomicUsize = AtomicUsize::new(0);
+static BYTES: AtomicUsize = AtomicUsize::new(0);
+static PEAK: AtomicUsize = AtomicUsize::new(0);
 struct CountedHeap;
 #[global_allocator]
 static HEAP: CountedHeap = CountedHeap;
@@ -51,14 +54,19 @@ static HEAP: CountedHeap = CountedHeap;
 // Delegate both operations to the same platform allocator, counting live blocks.
 unsafe impl GlobalAlloc for CountedHeap {
     unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
-        let ptr = Ps5Heap.alloc(layout);
+        // Forward the caller's unmodified GlobalAlloc layout.
+        let ptr = unsafe { Ps5Heap.alloc(layout) };
         if !ptr.is_null() {
             LIVE.fetch_add(1, Relaxed);
+            let total = BYTES.fetch_add(layout.size(), Relaxed) + layout.size();
+            PEAK.fetch_max(total, Relaxed);
         }
         ptr
     }
     unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
-        Ps5Heap.dealloc(ptr, layout);
+        BYTES.fetch_sub(layout.size(), Relaxed);
+        // This pointer and layout came from the same underlying allocator.
+        unsafe { Ps5Heap.dealloc(ptr, layout) };
         LIVE.fetch_sub(1, Relaxed);
     }
 }
@@ -124,7 +132,7 @@ fn check(step: usize) -> Check {
         121..=135 => reference::check(step),
         _ => Err("UNKNOWN STEP"),
     }?;
-    (LIVE.load(Relaxed) == 0).then_some(()).ok_or("HEAP FAIL FREE")
+    (LIVE.load(Relaxed) == 0 && BYTES.load(Relaxed) == 0).then_some(()).ok_or("HEAP FAIL FREE")
 }
 
 fn raw_notify(text: &str) -> bool {
@@ -225,13 +233,14 @@ const LABELS: &[&str] = &[
 ];
 
 // Keep output independent of the heap, including during allocation failures.
+const LINE_SIZE: usize = 160;
 struct Line {
-    bytes: [u8; 128],
+    bytes: [u8; LINE_SIZE],
     len: usize,
 }
 
 impl Line {
-    fn new() -> Self { Self { bytes: [0; 128], len: 0 } }
+    fn new() -> Self { Self { bytes: [0; LINE_SIZE], len: 0 } }
     fn text(&self) -> &str {
         core::str::from_utf8(&self.bytes[..self.len]).unwrap_or("REPORT FAIL")
     }
@@ -266,7 +275,7 @@ impl Report {
         }
     }
 
-    fn render(&self, quick: bool, elapsed_ms: Option<u128>) -> Line {
+    fn render(&self, quick: bool, elapsed_ms: Option<u128>, peak: usize) -> Line {
         use core::fmt::Write;
         let mut line = Line::new();
         let mode = if quick { "LOTE" } else { "TOTAL" };
@@ -280,6 +289,7 @@ impl Report {
         let _ = write!(line, " | v{VERSION} | ");
         if let Some(ms) = elapsed_ms { let _ = write!(line, "{ms}ms"); }
         else { let _ = line.write_str("N/D"); }
+        let _ = write!(line, " | HEAP {peak}B");
         line
     }
 }
@@ -294,6 +304,7 @@ fn pause() {
 pub extern "C" fn main(_: c_int, _: *mut *mut c_char, _: *mut *mut c_char) -> c_int {
     use core::fmt::Write;
     let quick = unsafe { suite_quick() } != 0;
+    PEAK.store(BYTES.load(Relaxed), Relaxed);
     let mut directory = directory::Directory::default();
     let mut tree = directory::Directory::default();
     let mut file_ops = file_ops::FileOps::default();
@@ -333,7 +344,7 @@ pub extern "C" fn main(_: c_int, _: *mut *mut c_char, _: *mut *mut c_char) -> c_
         pause();
     }
     let elapsed = start.and_then(|t| t.elapsed().ok()).map(|d| d.as_millis());
-    let summary = report.render(quick, elapsed);
+    let summary = report.render(quick, elapsed, PEAK.load(Relaxed));
     if notify(summary.text()).is_err() && !raw_notify(summary.text()) && report.failed == 0 {
         return (LABELS.len() + 1) as c_int;
     }

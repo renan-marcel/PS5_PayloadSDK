@@ -6,3 +6,6 @@ exclude = ["probe", "template"]
 [profile.release]
 panic = "abort"
 lto = true
+
+[profile.release.package.suite]
+opt-level = "s"

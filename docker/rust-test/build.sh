@@ -5,6 +5,8 @@ tar xf /tmp/sdk.tar -C /tree
 bash /tree/platform/tools/setup-sdk.sh /opt/sdk "$1"
 export CARGO_NET_OFFLINE=true
 cargo test --workspace --locked
+cargo check --locked -p ps5-platform --test candidate --no-default-features
+cargo check --locked -p ps5-platform --test candidate --features alloc
 RUSTDOCFLAGS="-D warnings" cargo doc --locked --no-deps -p ps5-platform -p ps5-sys --all-features
 tar czf /out/rust-api.tar.gz -C target/doc .
 { rustc -Vv; cargo -V; prospero-clang --version; } > /out/toolchain.txt
@@ -197,18 +199,34 @@ cat > expected.txt <<'EXPECTED'
 [135/135] REFERENCE APP OK
 TOTAL 135 | OK 135 | FALHAS 0 | PULADAS 0
 EXPECTED
+version=$(awk -F'"' '/^version = / {print $2; exit}' suite/Cargo.toml)
+test -n "$version"
 normalize() {
-    sed -E 's/ \| v0\.8\.0-dev \| [0-9]+ms$//'
+    sed -E 's/ \| v[0-9.]+(-dev)? \| [0-9]+ms \| HEAP [0-9]+B$//'
 }
+record_run() {
+    local summary
+    summary=$(tail -n 1 "$2")
+    [[ $summary == *" | v$version | "* ]]
+    [[ $summary =~ ([0-9]+)ms\ \|\ HEAP\ ([0-9]+)B$ ]]
+    local elapsed=${BASH_REMATCH[1]} peak=${BASH_REMATCH[2]}
+    (( peak > 0 ))
+    printf '%d,%d,%d\n' "$1" "$elapsed" "$peak" >> /out/runs.csv
+}
+runs=${3:-10}
+[[ $runs =~ ^[1-9][0-9]*$ ]] && ((runs <= 500)) || exit 2
+echo 'run,elapsed_ms,peak_rust_bytes' > /out/runs.csv
 timeout 15 ./suite-host | tee /out/notifications.txt
 normalize < /out/notifications.txt | diff -u expected.txt -
+record_run 1 /out/notifications.txt
 QUICK=1 timeout 15 ./suite-host > /out/quick.txt
 { sed -n '121,135p' expected.txt; echo 'LOTE 15 | OK 15 | FALHAS 0 | PULADAS 0'; } | diff -u - <(normalize < /out/quick.txt)
 
-# Repeat the concurrent batch under independent process scheduling.
-for run in {2..10}; do
+# Each process starts with fresh static state and independent scheduling.
+for ((run=2; run<=runs; run++)); do
     timeout 15 ./suite-host > /out/repeat.txt
-    diff -u <(normalize < /out/notifications.txt) <(normalize < /out/repeat.txt)
+    normalize < /out/repeat.txt | diff -u expected.txt -
+    record_run "$run" /out/repeat.txt
 done
 
 check_failure() {
@@ -281,10 +299,35 @@ prospero-clang -Wl,-u,main "target/$target/release/libreference.a" -lps5platform
 llvm-readelf -l /tmp/reference.elf | grep LOAD
 lib="target/$target/release/libsuite.a"
 prospero-clang -DSUITE -DQUICK="${2:-0}" probe/main.c suite/directory.c suite/sync.c suite/interop.c -Wl,-u,main "$lib" -lps5platform \
-    -Wl,-Map=/out/suite.map -o /out/suite.elf
+    -Wl,-Map=/out/suite.map -o /tmp/suite.full
+# Keep local symbols in the build archive. Only remove non-runtime metadata.
+llvm-nm -n /tmp/suite.full > /out/suite.linked-symbols
+llvm-objcopy --discard-all /tmp/suite.full /out/suite.elf
+for image in /tmp/suite.full /out/suite.elf; do
+    # The "None" row lists sections outside every program segment (including DWARF).
+    llvm-readelf -l -d -r --dyn-syms "$image" | sed '/^ *None /d' > "$image.runtime"
+done
+diff -u /tmp/suite.full.runtime /out/suite.elf.runtime
+while read -r kind offset addr phys size rest; do
+    if [[ $kind == LOAD ]]; then
+        cmp -i "$((offset))" -n "$((size))" /tmp/suite.full /out/suite.elf
+    fi
+done < /tmp/suite.full.runtime
+rm /out/suite.elf.runtime
 llvm-nm --defined-only "$lib" > /out/suite.symbols
 grep -E ' T main$' /out/suite.symbols
 cd /out
+{
+    printf 'version=%s runs=%d quick_elf=%s elf_bytes=%s\n' "$version" "$runs" "${2:-0}" "$(stat -c %s suite.elf)"
+    tail -n +2 runs.csv | sort -t, -k2,2n | awk -F, -v expected="$runs" '
+        { t[NR]=$2; if ($3>peak) peak=$3 }
+        END {
+            if (NR != expected) exit 1
+            median=(t[int((NR+1)/2)]+t[int((NR+2)/2)])/2
+            printf "host_ms_min=%d median=%.1f max=%d peak_rust_bytes=%d\n", t[1],median,t[NR],peak
+        }'
+    uname -smr
+} > stability.txt
 for symbol in main rust_buffer_test c_fill rust_sum ps5_heap_stats ps5_heap_memalign; do
     grep -E " $symbol$" suite.map
 done
