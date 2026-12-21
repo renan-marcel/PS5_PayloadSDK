@@ -1,0 +1,22 @@
+[workspace]
+
+[package]
+name = "rust-app"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+name = "app"
+crate-type = ["staticlib"]
+
+[features]
+default = []
+alloc = ["ps5-platform/alloc"]
+
+[dependencies]
+ps5-platform = { path = "sdk/ps5-platform" }
+
+[profile.release]
+panic = "abort"
+lto = true

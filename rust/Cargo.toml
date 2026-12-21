@@ -1,8 +1,11 @@
 [workspace]
 resolver = "2"
-members = ["ps5-sys", "ps5-platform", "hello-rust", "starter", "filesystem", "threads", "timer", "suite"]
-exclude = ["probe"]
+members = ["ps5-sys", "ps5-platform", "hello-rust", "starter", "filesystem", "threads", "timer", "suite", "reference"]
+exclude = ["probe", "template"]
 
 [profile.release]
 panic = "abort"
 lto = true
+
+[profile.release.package.suite]
+opt-level = "s"

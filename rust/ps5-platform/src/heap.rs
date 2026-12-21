@@ -28,11 +28,13 @@ fn fallible_buffer() {
 // realloc allocates and copies, preserving the original alignment on growth.
 unsafe impl GlobalAlloc for Ps5Heap {
     unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
-        ps5_sys::ps5_heap_memalign(layout.align().max(16), layout.size())
+        // Layout guarantees power-of-two alignment. The SDK requires at least 16.
+        unsafe { ps5_sys::ps5_heap_memalign(layout.align().max(16), layout.size()) }
     }
 
     unsafe fn dealloc(&self, ptr: *mut u8, _: Layout) {
-        ps5_sys::ps5_heap_free(ptr);
+        // GlobalAlloc requires a live allocation from this allocator.
+        unsafe { ps5_sys::ps5_heap_free(ptr) };
     }
 }
 

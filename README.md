@@ -1,11 +1,14 @@
 # PS5_PayloadSDK
 
-## Rust SDK v0.3.0
+## Rust SDK v1.0.0
 
 This fork includes a [Rust workspace](rust/Cargo.toml) for `no_std` projects.
 Start with [hello-rust](rust/hello-rust) or [starter](rust/starter) for heap-backed
-collections. See the [build guide and test results](Docs/Rust.md) and
-[release notes](Docs/releases/v0.3.0.md). Rust SDK versions are independent
+collections. The [standalone template](rust/template) supports builds with and
+without an allocator. See the [build guide](Docs/Rust.md) and
+[release notes](Docs/releases/v1.0.0.md) for the 135-step test suite and
+compatibility policy. All 135 steps passed on a PS5 with v1.0.0-rc.1.
+Rust SDK versions are independent
 of the upstream C SDK version.
 
 ## C SDK and platform layer

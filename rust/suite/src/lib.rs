@@ -1,4 +1,5 @@
 #![no_std]
+#![deny(unsafe_op_in_unsafe_fn)]
 
 extern crate alloc;
 use alloc::{string::String, vec::Vec};
@@ -27,6 +28,13 @@ mod batch;
 mod interop;
 mod stress;
 mod ecosystem;
+mod diagnostics;
+mod storage;
+mod concurrency;
+mod project;
+mod reference;
+
+const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 extern "C" {
     fn suite_quick() -> c_int;
@@ -37,6 +45,8 @@ extern "C" {
 }
 
 static LIVE: AtomicUsize = AtomicUsize::new(0);
+static BYTES: AtomicUsize = AtomicUsize::new(0);
+static PEAK: AtomicUsize = AtomicUsize::new(0);
 struct CountedHeap;
 #[global_allocator]
 static HEAP: CountedHeap = CountedHeap;
@@ -44,14 +54,19 @@ static HEAP: CountedHeap = CountedHeap;
 // Delegate both operations to the same platform allocator, counting live blocks.
 unsafe impl GlobalAlloc for CountedHeap {
     unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
-        let ptr = Ps5Heap.alloc(layout);
+        // Forward the caller's unmodified GlobalAlloc layout.
+        let ptr = unsafe { Ps5Heap.alloc(layout) };
         if !ptr.is_null() {
             LIVE.fetch_add(1, Relaxed);
+            let total = BYTES.fetch_add(layout.size(), Relaxed) + layout.size();
+            PEAK.fetch_max(total, Relaxed);
         }
         ptr
     }
     unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
-        Ps5Heap.dealloc(ptr, layout);
+        BYTES.fetch_sub(layout.size(), Relaxed);
+        // This pointer and layout came from the same underlying allocator.
+        unsafe { Ps5Heap.dealloc(ptr, layout) };
         LIVE.fetch_sub(1, Relaxed);
     }
 }
@@ -110,9 +125,14 @@ fn check(step: usize) -> Check {
         27..=41 => batch::check(step),
         42..=56 => interop::check(step),
         57..=60 => stress::check(step),
+        61..=75 => diagnostics::check(step),
+        76..=77 | 84..=90 => storage::check(step),
+        91..=105 => concurrency::check(step),
+        106..=120 => project::check(step),
+        121..=135 => reference::check(step),
         _ => Err("UNKNOWN STEP"),
     }?;
-    (LIVE.load(Relaxed) == 0).then_some(()).ok_or("HEAP FAIL FREE")
+    (LIVE.load(Relaxed) == 0 && BYTES.load(Relaxed) == 0).then_some(()).ok_or("HEAP FAIL FREE")
 }
 
 fn raw_notify(text: &str) -> bool {
@@ -135,16 +155,92 @@ const LABELS: &[&str] = &[
     "REALTIME OK", "RESOLUTION OK", "LEAP YEAR OK", "DURATION OK", "DEADLINE OK",
     "ABI LAYOUT OK", "STRUCT OK", "CALLBACK OK", "C STRING OK", "QSORT OK",
     "HEAP STRESS OK", "THREAD STRESS OK", "FILE STRESS OK", "INTEGRATION OK",
+    "VERSION OK",
+    "REPORT LIMIT OK",
+    "REPORT UTF8 OK",
+    "NOTIFY LIMIT OK",
+    "NOTIFY NUL OK",
+    "ALLOC LIMIT OK",
+    "HEAP CLEANUP OK",
+    "SEEK RANGE OK",
+    "SIZE RANGE OK",
+    "SHORT READ OK",
+    "TIME RANGE OK",
+    "ELAPSED OK",
+    "FAILURE IDS OK",
+    "RECOVERY OK",
+    "SUMMARY OK",
+    "PATH COMPONENT OK",
+    "PATH BYTES OK",
+    "PRIVATE DIR OK",
+    "MISSING FILE OK",
+    "EXCLUSIVE OK",
+    "SUBDIR OK",
+    "MOVE OK",
+    "TREE CLEANUP OK",
+    "CURSOR OK",
+    "EMPTY COPY OK",
+    "BLOCK COPY OK",
+    "PARTIAL COPY OK",
+    "COPY OFFSET OK",
+    "COPY LIMIT OK",
+    "COPY INTEGRITY OK",
+    "QUEUE EMPTY OK",
+    "ZERO VALUE OK",
+    "QUEUE FULL OK",
+    "FIFO WRAP OK",
+    "RECV TIMEOUT OK",
+    "SEND TIMEOUT OK",
+    "CHANNEL CLOSE OK",
+    "DRAIN OK",
+    "ZERO WAIT OK",
+    "ATOMIC COUNT OK",
+    "PRODUCER OK",
+    "CONSUMER OK",
+    "SHUTDOWN OK",
+    "TWO PRODUCERS OK",
+    "FIFO STRESS OK",
+    "APP STACK OK",
+    "NO SAMPLES OK",
+    "ZERO SAMPLE OK",
+    "MAX SAMPLE OK",
+    "SUM OVERFLOW OK",
+    "UTF8 NAME OK",
+    "BLANK NAME OK",
+    "NUL NAME OK",
+    "CONTROL NAME OK",
+    "EXACT FIT OK",
+    "SHORT OUTPUT OK",
+    "EMPTY OUTPUT OK",
+    "DELIVERY ERROR OK",
+    "REUSE BUFFER OK",
+    "HEAP PARITY OK",
+    "REF WORKER OK",
+    "REF RESTART OK",
+    "FRAME ENCODE OK",
+    "FRAME EDGES OK",
+    "SHORT FRAME OK",
+    "FRAME MAGIC OK",
+    "FRAME VERSION OK",
+    "FRAME COUNT OK",
+    "FRAME FILE OK",
+    "THRESHOLD OK",
+    "NO HITS OK",
+    "MAX SUM OK",
+    "REF DELIVERY OK",
+    "REF CONFIG OK",
+    "REFERENCE APP OK",
 ];
 
 // Keep output independent of the heap, including during allocation failures.
+const LINE_SIZE: usize = 160;
 struct Line {
-    bytes: [u8; 128],
+    bytes: [u8; LINE_SIZE],
     len: usize,
 }
 
 impl Line {
-    fn new() -> Self { Self { bytes: [0; 128], len: 0 } }
+    fn new() -> Self { Self { bytes: [0; LINE_SIZE], len: 0 } }
     fn text(&self) -> &str {
         core::str::from_utf8(&self.bytes[..self.len]).unwrap_or("REPORT FAIL")
     }
@@ -159,6 +255,45 @@ impl core::fmt::Write for Line {
     }
 }
 
+#[derive(Default)]
+struct Report {
+    ok: usize,
+    failed: usize,
+    skipped: usize,
+    ids: [usize; 5],
+}
+
+impl Report {
+    fn record(&mut self, step: usize, blocked: bool, success: bool) {
+        if blocked {
+            self.skipped += 1;
+        } else if success {
+            self.ok += 1;
+        } else {
+            if let Some(slot) = self.ids.get_mut(self.failed) { *slot = step; }
+            self.failed += 1;
+        }
+    }
+
+    fn render(&self, quick: bool, elapsed_ms: Option<u128>, peak: usize) -> Line {
+        use core::fmt::Write;
+        let mut line = Line::new();
+        let mode = if quick { "LOTE" } else { "TOTAL" };
+        let _ = write!(line, "{} {} | OK {} | FALHAS {} | PULADAS {}",
+            mode, self.ok + self.failed + self.skipped, self.ok, self.failed, self.skipped);
+        if self.failed > 0 {
+            let _ = write!(line, " | IDs");
+            for id in self.ids.iter().take(self.failed) { let _ = write!(line, " {id:02}"); }
+            if self.failed > self.ids.len() { let _ = line.write_str(" ..."); }
+        }
+        let _ = write!(line, " | v{VERSION} | ");
+        if let Some(ms) = elapsed_ms { let _ = write!(line, "{ms}ms"); }
+        else { let _ = line.write_str("N/D"); }
+        let _ = write!(line, " | HEAP {peak}B");
+        line
+    }
+}
+
 fn pause() {
     for _ in 0..8 {
         unsafe { ps5_sys::usleep(500_000) };
@@ -169,24 +304,26 @@ fn pause() {
 pub extern "C" fn main(_: c_int, _: *mut *mut c_char, _: *mut *mut c_char) -> c_int {
     use core::fmt::Write;
     let quick = unsafe { suite_quick() } != 0;
+    PEAK.store(BYTES.load(Relaxed), Relaxed);
     let mut directory = directory::Directory::default();
+    let mut tree = directory::Directory::default();
     let mut file_ops = file_ops::FileOps::default();
     let mut passed = [false; LABELS.len() + 1];
-    let mut failed = 0;
-    let mut skipped = 0;
-    let mut first_error = 0;
-    let mut ids = Line::new();
+    let start = ps5_platform::time::Instant::now().ok();
+    let mut report = Report::default();
     let mut unsafe_to_continue = false;
-    for (i, label) in LABELS.iter().enumerate().skip(if quick { 56 } else { 0 }) {
+    for (i, label) in LABELS.iter().enumerate().skip(if quick { LABELS.len() - 15 } else { 0 }) {
         let step = i + 1;
         let blocked = unsafe_to_continue || match step {
-            13..=15 | 18..=21 | 53 => !passed[step - 1],
+            13..=15 | 18..=21 | 53 | 79..=82 => !passed[step - 1],
+            83 => false, // Cleanup is safe even if creation or its notification failed.
             16 => !passed[12], // Still clean up after a failed write, list or rename.
             _ => false,
         };
         let result = match step {
             _ if blocked => Err("PULADA"),
             12..=16 => directory.check(step),
+            78..=83 => tree.check(step),
             17..=21 => file_ops.check(step),
             _ => check(step),
         };
@@ -202,33 +339,16 @@ pub extern "C" fn main(_: c_int, _: *mut *mut c_char, _: *mut *mut c_char) -> c_
             let _ = write!(retry, "[{:02}/{}] {}", step, LABELS.len(), result.err().unwrap_or("NOTIFY FAIL"));
             raw_notify(retry.text());
         }
-        if blocked {
-            skipped += 1;
-        } else if result.is_err() || !sent {
-            if failed == 0 { first_error = step as c_int; }
-            failed += 1;
-            if failed <= 5 {
-                let _ = write!(ids, " {:02}", step);
-            } else if failed == 6 {
-                let _ = ids.write_str(" ...");
-            }
-        } else {
-            passed[step] = true;
-        }
+        passed[step] = !blocked && result.is_ok() && sent;
+        report.record(step, blocked, passed[step]);
         pause();
     }
-    let ok = passed.iter().filter(|&&v| v).count();
-    let mut summary = Line::new();
-    let mode = if quick { "LOTE" } else { "TOTAL" };
-    let _ = write!(summary, "{} {} | OK {} | FALHAS {} | PULADAS {}",
-        mode, ok + failed + skipped, ok, failed, skipped);
-    if failed != 0 {
-        let _ = write!(summary, " | IDs{}", ids.text());
+    let elapsed = start.and_then(|t| t.elapsed().ok()).map(|d| d.as_millis());
+    let summary = report.render(quick, elapsed, PEAK.load(Relaxed));
+    if notify(summary.text()).is_err() && !raw_notify(summary.text()) && report.failed == 0 {
+        return (LABELS.len() + 1) as c_int;
     }
-    if notify(summary.text()).is_err() && !raw_notify(summary.text()) && first_error == 0 {
-        return 61;
-    }
-    first_error
+    report.ids[0] as c_int
 }
 
 #[panic_handler]

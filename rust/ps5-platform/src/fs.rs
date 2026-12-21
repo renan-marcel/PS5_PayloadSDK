@@ -1,6 +1,14 @@
 //! Temporary files using the SDK's mkstemp/unlink convention.
 use core::ffi::c_int;
 
+/// Validate one POSIX filename component within the caller's byte budget.
+/// This does not resolve symlinks or check filesystem-specific limits.
+pub fn valid_component(name: &str, max_bytes: usize) -> bool {
+    !matches!(name, "" | "." | "..")
+        && name.len() <= max_bytes
+        && !name.as_bytes().iter().any(|&b| b == 0 || b == b'/')
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Error {
     Create,
@@ -46,6 +54,27 @@ impl TempFile {
 
     pub fn rewind(&mut self) -> Result<(), Error> {
         self.seek_to(0)
+    }
+
+    /// Current offset, without changing it.
+    pub fn position(&self) -> Result<u64, Error> {
+        const SEEK_CUR: c_int = 1;
+        let current = unsafe { ps5_sys::lseek(self.0, 0, SEEK_CUR) };
+        u64::try_from(current).map_err(|_| Error::Seek)
+    }
+
+    /// Copy from the current offset to EOF, advancing both cursors.
+    /// Existing bytes beyond the copied range are preserved. On error either
+    /// cursor may have advanced. An empty scratch buffer returns Error::Read.
+    pub fn copy_to(&mut self, dst: &mut Self, scratch: &mut [u8]) -> Result<u64, Error> {
+        if scratch.is_empty() { return Err(Error::Read); }
+        let mut total = 0;
+        loop {
+            let n = self.read(scratch)?;
+            if n == 0 { return Ok(total); }
+            dst.write_all(&scratch[..n])?;
+            total += n as u64;
+        }
     }
 
     pub fn seek_to(&mut self, position: u64) -> Result<(), Error> {
@@ -102,6 +131,33 @@ impl Drop for TempFile {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn single_component_limits() {
+        for name in ["", ".", "..", "/tmp", "x/y", "a\0b"] {
+            assert!(!valid_component(name, 255));
+        }
+        assert!(valid_component("é", 2));
+        assert!(!valid_component("é", 1));
+    }
+
+    #[test]
+    fn copy_respects_both_positions() {
+        let mut src = TempFile::create(*b"/tmp/rust-sdk-XXXXXX\0").unwrap();
+        let mut dst = TempFile::create(*b"/tmp/rust-sdk-XXXXXX\0").unwrap();
+        src.write_all(b"Xabc").unwrap();
+        dst.write_all(b"12345").unwrap();
+        src.seek_to(1).unwrap();
+        dst.seek_to(1).unwrap();
+        assert_eq!(src.copy_to(&mut dst, &mut []), Err(Error::Read));
+        assert_eq!(src.copy_to(&mut dst, &mut [0; 2]), Ok(3));
+        assert_eq!(src.position(), Ok(4));
+        assert_eq!(dst.position(), Ok(4));
+        dst.rewind().unwrap();
+        let mut buf = [0; 5];
+        dst.read_exact(&mut buf).unwrap();
+        assert_eq!(&buf, b"1abc5");
+    }
 
     #[test]
     fn resize_and_seek_boundaries() {

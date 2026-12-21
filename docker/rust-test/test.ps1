@@ -1,4 +1,4 @@
-param([string]$OutputDir, [switch]$Quick)
+param([string]$OutputDir, [switch]$Quick, [ValidateRange(1, 500)][int]$Runs = 10)
 
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
@@ -16,7 +16,7 @@ $archive = Join-Path $out 'sdk.tar'
 git -C $root -c core.autocrlf=false archive --format=tar --output="$archive" $revision
 if ($LASTEXITCODE) { throw 'git archive failed' }
 $mode = [int]$Quick.IsPresent
-$id = docker create ps5-rust-test:local bash /tools/build.sh $revision $mode
+$id = docker create ps5-rust-test:local bash /tools/build.sh $revision $mode $Runs
 if ($LASTEXITCODE) { throw 'docker create failed' }
 try {
     docker cp $archive "${id}:/tmp/sdk.tar"
@@ -28,10 +28,10 @@ try {
     $elfs = @(Get-ChildItem -LiteralPath $out -Filter '*.elf' -File)
     if ($elfs.Count -ne 1 -or $elfs[0].Name -ne 'suite.elf') { throw 'Expected only suite.elf' }
     $checksums = Get-Content -LiteralPath (Join-Path $out 'SHA256SUMS')
-    foreach ($elf in $elfs) {
-        $hash = (Get-FileHash -LiteralPath $elf.FullName -Algorithm SHA256).Hash
-        if ($checksums -notcontains "$hash  $($elf.Name)") {
-            throw "Checksum mismatch for $($elf.Name)"
+    foreach ($name in 'suite.elf','rust-api.tar.gz') {
+        $hash = (Get-FileHash -LiteralPath (Join-Path $out $name) -Algorithm SHA256).Hash
+        if ($checksums -notcontains "$hash  $name") {
+            throw "Checksum mismatch for $name"
         }
     }
     [IO.Directory]::CreateDirectory($ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDir)) | Out-Null
@@ -40,6 +40,7 @@ try {
     }
     Write-Host "ELF: $OutputDir"
     Write-Host "Build archive: $out"
+    Get-Content -LiteralPath (Join-Path $out 'stability.txt')
 } finally {
     docker rm -f $id | Out-Null
     Remove-Item -LiteralPath $archive

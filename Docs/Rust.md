@@ -1,6 +1,133 @@
 # Uso do PS5_PayloadSDK em projetos Rust
 
-## Rust SDK v0.3.0
+## Rust SDK v1.0.0
+
+Consulte as [notas da versão estável](releases/v1.0.0.md) para instalação, migração e compatibilidade. O usuário confirmou que as 135 etapas da v1.0.0-rc.1 passaram no PS5.
+
+### Estabilidade e API pública
+
+A [verificação das assinaturas públicas](../rust/ps5-platform/tests/candidate.rs) cobre notificações, arquivos, heap, threads, canais e relógios. O Docker compila esse contrato de uso com e sem a feature alloc. As assinaturas verificadas são a referência para a série 1.x. A verificação não cobre todas as propriedades da ABI nem garante compatibilidade de comportamento.
+
+A suíte mantém as 135 etapas. O build padrão executa dez processos Linux independentes e compara os avisos de cada etapa com os esperados. Para uma regressão mais longa, execute na raiz do repositório
+
+```powershell
+.\docker\rust-test\test.ps1 -Runs 100
+```
+
+O parâmetro aceita de 1 a 500 execuções no Docker. O console executa uma única vez. O modo -Quick continua cobrindo 121–135. Os resultados completos ficam em artifacts/rust/&lt;id&gt;.
+
+| Arquivo | Conteúdo |
+| --- | --- |
+| runs.csv | Número da execução, duração em milissegundos e pico de bytes do heap Rust |
+| stability.txt | Versão, número de execuções, modo do ELF, tamanho em bytes, mínimo, mediana, máximo, maior pico de heap e ambiente Linux |
+| sdk-revision.txt e toolchain.txt | Commit exportado e versões do compilador e das ferramentas |
+| suite.linked-symbols e suite.map | Símbolos locais e mapa de ligação para diagnóstico |
+
+As pausas de exibição são aceleradas no Linux. Os tempos do Docker não estimam a duração no console. Cada processo inicia com estado limpo. O ensaio não mede uso contínuo durante horas nem vazamentos entre execuções no mesmo processo.
+
+O campo HEAP representa o pico da soma dos tamanhos solicitados pelas alocações Rust simultaneamente ativas no alocador da suíte. A contagem exclui pilha, alocações C diretas, metadados e arredondamentos do alocador. O lote rápido pode registrar zero, pois usa buffers fixos.
+
+A suíte completa cobre 135 etapas. O modo rápido executa 121 a 135. Consulte o [roadmap](Roadmap.md).
+
+### Aplicação de referência
+
+O [exemplo Rust](../rust/reference/src/lib.rs) usa quatro amostras simuladas. Uma thread dobra os valores 3, 7, 11 e 15 e os envia para uma fila de quatro posições. Após aguardar o término da thread, o programa grava 6, 14, 22 e 30 em um arquivo temporário. O registro de 12 bytes contém a assinatura RS, a versão 1, a contagem 4 e quatro valores u16 em little-endian. A leitura confere cada valor e o fim do arquivo.
+
+A aplicação calcula a soma e conta os valores iguais ou superiores ao limite configurado. Para o limite 20, a mensagem é `Rust | N 4 | SUM 72 | >= 20 | HITS 2`. A [suíte](../rust/suite/src/reference.rs) compara essa mensagem internamente e mostra apenas o aviso da etapa. O Docker executa a aplicação separadamente no Linux e confere a mensagem. A compilação cruzada também gera uma cópia temporária dentro do contêiner. Apenas suite.elf é exportado.
+
+### Etapas 121 a 135 — integração
+
+| Etapas | Verificação |
+| --- | --- |
+| 121–122 | Processamento na thread, ordem das mensagens e reutilização da fila |
+| 123–124 | Formato binário, ordem de bytes e valores extremos |
+| 125–128 | Rejeição de tamanho, assinatura, versão e contagem inválidos |
+| 129 | Escrita, releitura, fim do arquivo, fechamento e igualdade dos valores |
+| 130–132 | Limite inclusivo, nenhuma ocorrência e soma máxima sem estouro |
+| 133–135 | Falha na entrega, troca de configuração e execução completa |
+
+O Docker também simula falhas ao criar a thread na etapa 121 e ao criar o arquivo na 129. A suíte verifica se os testes seguintes ainda passam.
+
+### Criar um projeto fora do repositório
+
+Com Git, PowerShell e Docker configurado para Linux x86-64, use esta revisão do SDK. Escolha uma pasta nova para a aplicação.
+
+```powershell
+$sdk = 'C:\Dev\PS5_PayloadSDK'
+$app = 'C:\Dev\MeuProjetoRust'
+if (Test-Path -LiteralPath $app) { throw 'Escolha uma pasta nova' }
+Copy-Item -LiteralPath "$sdk\rust\template" -Destination $app -Recurse
+Set-Location -LiteralPath $app
+.\build.ps1 -SdkRoot $sdk
+.\build.ps1 -SdkRoot $sdk -Alloc
+```
+
+O primeiro build usa um buffer na pilha. O segundo habilita o alocador do SDK e substitui o mesmo `output/app.elf` no projeto externo. O parâmetro `-OutputDir` muda o destino. A suíte do SDK continua em `C:\Dev\output\suite.elf`.
+
+O [modelo](../rust/template/src/lib.rs) tem workspace e lockfile próprios. O script copia Cargo.toml, Cargo.lock e src para o contêiner. A pasta sdk com as duas bibliotecas Rust é criada durante o build a partir do commit HEAD do clone indicado. Mantenha esse clone disponível e compatível com o lockfile. O Cargo executado diretamente na cópia externa precisa dessas dependências. O Docker prepara o SDK C e o Cargo roda offline com as dependências disponíveis na imagem.
+
+Edite src/app.rs para alterar o processamento e src/lib.rs para definir os dados e a notificação. O exemplo soma três números e envia `Rust App | N 3 | SUM 60`. O teste automatizado do SDK compila as duas configurações, confere a mensagem em Linux e lista os segmentos do ELF. A aplicação externa ainda não foi executada no PS5.
+
+### Etapas 106 a 120 — lógica compartilhada com o aplicativo externo
+
+| Etapas | Verificação |
+| --- | --- |
+| 106–110 | Mensagem padrão, lista vazia, zero, valor máximo e estouro da soma |
+| 111–114 | Nome UTF-8 válido e rejeição de nomes em branco, com NUL ou com quebra de linha |
+| 115–117 | Buffer exato, curto e vazio, sem entrega de saída parcial |
+| 118–120 | Falha na entrega, reutilização do buffer e igualdade entre pilha e heap |
+
+Essas etapas usam o código do modelo incluído no SDK. Alterações feitas na cópia externa afetam apenas a aplicação externa.
+
+### Etapas 91 a 105 — concorrência
+
+| Etapas | Verificação |
+| --- | --- |
+| 91–94 | Fila vazia, mensagem zero, capacidade máxima e 128 ciclos de envio e leitura na fila circular |
+| 95–96 | Prazo de recebimento sem dados e de envio sem espaço |
+| 97–99 | Fechamento repetido, leitura de dados pendentes e tentativa sem espera |
+| 100 | Duas threads incrementam o mesmo contador atômico até 2.048 |
+| 101–103 | Envio, consumo e encerramento do receptor por fechamento do canal |
+| 104 | Dois produtores entregam um valor cada, em qualquer ordem |
+| 105 | Recepção de 256 valores na ordem de envio com oito posições na fila |
+
+A biblioteca oferece [Channel<N>](../rust/ps5-platform/src/channel.rs), uma fila FIFO de valores usize com capacidade fixa positiva e sem heap. As operações try_send, try_recv e try_close retornam Busy se outra operação estiver em andamento. Após o fechamento, as mensagens pendentes continuam disponíveis. Os métodos send_timeout e recv_timeout tentam imediatamente e usam o relógio monotônico para limitar as novas tentativas, com pausas de até 1 ms. O escalonamento pode prolongar a espera real. A fila não garante prioridade entre concorrentes.
+
+No Docker, a suíte completa roda dez vezes por padrão. Um teste separado força a falha de criação do segundo produtor na etapa 104 e verifica se a etapa 105 ainda passa. O usuário confirmou no PS5 o lote rápido 76–90 da v0.5.0-dev (6f73121).
+
+### Etapas 76 a 90 — arquivos e diretórios
+
+| Etapas | Verificação |
+| --- | --- |
+| 76–77 | Rejeição de componentes inválidos e limite de bytes em UTF-8 |
+| 78–80 | Diretório temporário exclusivo, arquivo inexistente e criação sem sobrescrita |
+| 81–83 | Subdiretório, movimentação com conferência do conteúdo e limpeza de dentro para fora |
+| 84–85 | Posição do cursor e cópia de arquivo vazio |
+| 86–87 | Cópia em blocos de 64 bytes com e sem bloco final incompleto |
+| 88–89 | Preservação do prefixo e sufixo no destino e rejeição de buffer vazio |
+| 90 | Cópia de 16.448 bytes em blocos de 53 bytes com leitura e comparação integral |
+
+Em ps5_platform::fs, valid_component valida um nome isolado segundo o limite de bytes informado. TempFile::position consulta o cursor. TempFile::copy_to lê até o fim a partir dos cursores atuais, usando o buffer fornecido. Uma falha pode deixar dados parciais no destino.
+
+O teste de diretórios usa uma pasta exclusiva criada com mkdtemp e remove somente os itens que criou. Uma falha simulada na etapa 81 pula a 82 e mantém a limpeza na 83. Os testes de cópia usam arquivos temporários sem nome após a abertura. O Docker confere que o arquivo preexistente permanece intacto.
+
+### Etapas 61 a 75 — diagnóstico e recuperação
+
+| Etapas | Verificação |
+| --- | --- |
+| 61 | Versões da suíte e da biblioteca ps5-platform coincidem |
+| 62–63 | Limite do relatório e rejeição de texto UTF-8 sem gravação parcial |
+| 64–65 | Avisos longos demais ou com byte nulo são recusados antes do envio |
+| 66–67 | Reserva impossível e liberação de buffer inicializado com zeros |
+| 68–70 | Posição e tamanho fora da faixa, leitura parcial seguida de EOF |
+| 71–72 | Duração inválida e medição de espera com relógio monotônico |
+| 73 | Apenas os cinco primeiros IDs aparecem quando há seis falhas |
+| 74 | Escrita e leitura após EOF no mesmo arquivo temporário |
+| 75 | Resumo simulado com sucesso, falha, etapa pulada, versão e tempo |
+
+O Docker aprovou os dois modos e simulou falhas de notificação, alocação e envio do resumo. O usuário confirmou no PS5 as 75 etapas da v0.4.0-dev (4edd0a0), incluindo a etapa 60 ampliada.
+
+## Base do Rust SDK v0.3.0
 
 Para começar, use um clone Git do fork com Git, PowerShell e Docker Compose para Linux x86-64. Execute `.\docker\rust-test\test.ps1` na raiz. O script exporta os fontes C de HEAD com Git, baixa o SDK base e verifica seu hash. O Docker baixa as dependências Rust fixadas no lockfile durante a construção da imagem. O Cargo trabalha offline durante os testes.
 
@@ -15,93 +142,170 @@ O build mantém a descrição da ferramenta em `toolchain.txt`, as dependências
 | `thread::spawn` | Recebe uma referência estática a uma função ou closure compartilhável. `join()` informa erros. Descartar o handle espera pelo término e ignora erros. |
 | `time::Instant` | `now()` e `elapsed()` usam o relógio monotônico e retornam `Result`. |
 
-A etapa 60 agora executa uma verificação adicional com [três crates](../rust/suite/src/ecosystem.rs). Um worker armazena as coordenadas em ArrayVec e calcula a hipotenusa com libm. A aplicação codifica o valor 5 em little-endian, grava em arquivo temporário e lê de volta com byteorder. Os avisos CRATES FAIL identificam o ponto de falha. Essa extensão passou no Docker e ainda aguarda confirmação no PS5.
+A etapa 60 agora executa uma verificação adicional com [três crates](../rust/suite/src/ecosystem.rs). Um worker armazena as coordenadas em ArrayVec e calcula a hipotenusa com libm. A aplicação codifica o valor 5 em little-endian, grava em arquivo temporário e lê de volta com byteorder. Os avisos CRATES FAIL identificam o ponto de falha. Essa extensão passou no Docker e no PS5 na v0.4.0-dev.
 
 ## Teste único no console
 
-O build padrão gera apenas **`C:\Dev\output\suite.elf`**. O [programa em Rust](../rust/suite/src/lib.rs) executa as 60 etapas em sequência. O mesmo main e o mesmo alocador permanecem ativos durante todo o teste. As etapas 1 e 2 usam a ponte C, a 4 chama diretamente a função de notificação do SDK, a 5 verifica a API segura e a 6 compara o endereço do main Rust com o símbolo visto pelo C.
+O build padrão gera apenas **`C:\Dev\output\suite.elf`**. O [programa em Rust](../rust/suite/src/lib.rs) executa as 135 etapas em sequência. O mesmo main e o mesmo alocador permanecem ativos durante todo o teste. As etapas 1 e 2 usam a ponte C, a 4 chama diretamente a função de notificação do SDK, a 5 verifica a API segura e a 6 compara o endereço do main Rust com o símbolo visto pelo C.
 
-Há uma pausa programada de quatro segundos entre avisos. A suíte completa tem 240 segundos de pausas até o resumo. O modo rápido tem 16 segundos de pausas até o resumo e executa somente as etapas 57 a 60. O tempo das operações é adicional.
+Há uma pausa programada de quatro segundos entre avisos. A suíte completa tem 540 segundos de pausas até o resumo. O modo rápido tem 60 segundos de pausas até o resumo e executa somente as etapas 121 a 135. O tempo das operações é adicional.
 
 ```text
-[01/60] SUM OK
-[02/60] BUFFER OK
-[03/60] HEAP OK
-[04/60] PS5-SYS OK
-[05/60] PS5-PLATFORM OK
-[06/60] APP OK
-[07/60] APP HEAP OK
-[08/60] FILESYSTEM OK
-[09/60] THREADS OK
-[10/60] TIMER OK
-[11/60] CHANNEL OK
-[12/60] DIRECTORY OK
-[13/60] FILES OK
-[14/60] LIST OK
-[15/60] RENAME OK
-[16/60] CLEANUP OK
-[17/60] SEEK OK
-[18/60] OVERWRITE OK
-[19/60] APPEND OK
-[20/60] TRUNCATE OK
-[21/60] EOF OK
-[22/60] ALIGN OK
-[23/60] REALLOC OK
-[24/60] FRAGMENT OK
-[25/60] CROSS FREE OK
-[26/60] HEAP STATS OK
-[27/60] UTF8 OK
-[28/60] INVALID UTF8 OK
-[29/60] UTF16 OK
-[30/60] PARSE OK
-[31/60] FORMAT OK
-[32/60] MUTEX OK
-[33/60] TRYLOCK OK
-[34/60] SEM COUNT OK
-[35/60] SEM POST OK
-[36/60] SEM THREAD OK
-[37/60] F32 OK
-[38/60] F64 OK
-[39/60] IEEE OK
-[40/60] CONVERT OK
-[41/60] DOT PRODUCT OK
-[42/60] ENDIAN OK
-[43/60] PACK OK
-[44/60] UNPACK OK
-[45/60] BOUNDS OK
-[46/60] BINARY FILE OK
-[47/60] REALTIME OK
-[48/60] RESOLUTION OK
-[49/60] LEAP YEAR OK
-[50/60] DURATION OK
-[51/60] DEADLINE OK
-[52/60] ABI LAYOUT OK
-[53/60] STRUCT OK
-[54/60] CALLBACK OK
-[55/60] C STRING OK
-[56/60] QSORT OK
-[57/60] HEAP STRESS OK
-[58/60] THREAD STRESS OK
-[59/60] FILE STRESS OK
-[60/60] INTEGRATION OK
-TOTAL 60 | OK 60 | FALHAS 0 | PULADAS 0
+[01/135] SUM OK
+[02/135] BUFFER OK
+[03/135] HEAP OK
+[04/135] PS5-SYS OK
+[05/135] PS5-PLATFORM OK
+[06/135] APP OK
+[07/135] APP HEAP OK
+[08/135] FILESYSTEM OK
+[09/135] THREADS OK
+[10/135] TIMER OK
+[11/135] CHANNEL OK
+[12/135] DIRECTORY OK
+[13/135] FILES OK
+[14/135] LIST OK
+[15/135] RENAME OK
+[16/135] CLEANUP OK
+[17/135] SEEK OK
+[18/135] OVERWRITE OK
+[19/135] APPEND OK
+[20/135] TRUNCATE OK
+[21/135] EOF OK
+[22/135] ALIGN OK
+[23/135] REALLOC OK
+[24/135] FRAGMENT OK
+[25/135] CROSS FREE OK
+[26/135] HEAP STATS OK
+[27/135] UTF8 OK
+[28/135] INVALID UTF8 OK
+[29/135] UTF16 OK
+[30/135] PARSE OK
+[31/135] FORMAT OK
+[32/135] MUTEX OK
+[33/135] TRYLOCK OK
+[34/135] SEM COUNT OK
+[35/135] SEM POST OK
+[36/135] SEM THREAD OK
+[37/135] F32 OK
+[38/135] F64 OK
+[39/135] IEEE OK
+[40/135] CONVERT OK
+[41/135] DOT PRODUCT OK
+[42/135] ENDIAN OK
+[43/135] PACK OK
+[44/135] UNPACK OK
+[45/135] BOUNDS OK
+[46/135] BINARY FILE OK
+[47/135] REALTIME OK
+[48/135] RESOLUTION OK
+[49/135] LEAP YEAR OK
+[50/135] DURATION OK
+[51/135] DEADLINE OK
+[52/135] ABI LAYOUT OK
+[53/135] STRUCT OK
+[54/135] CALLBACK OK
+[55/135] C STRING OK
+[56/135] QSORT OK
+[57/135] HEAP STRESS OK
+[58/135] THREAD STRESS OK
+[59/135] FILE STRESS OK
+[60/135] INTEGRATION OK
+[61/135] VERSION OK
+[62/135] REPORT LIMIT OK
+[63/135] REPORT UTF8 OK
+[64/135] NOTIFY LIMIT OK
+[65/135] NOTIFY NUL OK
+[66/135] ALLOC LIMIT OK
+[67/135] HEAP CLEANUP OK
+[68/135] SEEK RANGE OK
+[69/135] SIZE RANGE OK
+[70/135] SHORT READ OK
+[71/135] TIME RANGE OK
+[72/135] ELAPSED OK
+[73/135] FAILURE IDS OK
+[74/135] RECOVERY OK
+[75/135] SUMMARY OK
+[76/135] PATH COMPONENT OK
+[77/135] PATH BYTES OK
+[78/135] PRIVATE DIR OK
+[79/135] MISSING FILE OK
+[80/135] EXCLUSIVE OK
+[81/135] SUBDIR OK
+[82/135] MOVE OK
+[83/135] TREE CLEANUP OK
+[84/135] CURSOR OK
+[85/135] EMPTY COPY OK
+[86/135] BLOCK COPY OK
+[87/135] PARTIAL COPY OK
+[88/135] COPY OFFSET OK
+[89/135] COPY LIMIT OK
+[90/135] COPY INTEGRITY OK
+[91/135] QUEUE EMPTY OK
+[92/135] ZERO VALUE OK
+[93/135] QUEUE FULL OK
+[94/135] FIFO WRAP OK
+[95/135] RECV TIMEOUT OK
+[96/135] SEND TIMEOUT OK
+[97/135] CHANNEL CLOSE OK
+[98/135] DRAIN OK
+[99/135] ZERO WAIT OK
+[100/135] ATOMIC COUNT OK
+[101/135] PRODUCER OK
+[102/135] CONSUMER OK
+[103/135] SHUTDOWN OK
+[104/135] TWO PRODUCERS OK
+[105/135] FIFO STRESS OK
+[106/135] APP STACK OK
+[107/135] NO SAMPLES OK
+[108/135] ZERO SAMPLE OK
+[109/135] MAX SAMPLE OK
+[110/135] SUM OVERFLOW OK
+[111/135] UTF8 NAME OK
+[112/135] BLANK NAME OK
+[113/135] NUL NAME OK
+[114/135] CONTROL NAME OK
+[115/135] EXACT FIT OK
+[116/135] SHORT OUTPUT OK
+[117/135] EMPTY OUTPUT OK
+[118/135] DELIVERY ERROR OK
+[119/135] REUSE BUFFER OK
+[120/135] HEAP PARITY OK
+[121/135] REF WORKER OK
+[122/135] REF RESTART OK
+[123/135] FRAME ENCODE OK
+[124/135] FRAME EDGES OK
+[125/135] SHORT FRAME OK
+[126/135] FRAME MAGIC OK
+[127/135] FRAME VERSION OK
+[128/135] FRAME COUNT OK
+[129/135] FRAME FILE OK
+[130/135] THRESHOLD OK
+[131/135] NO HITS OK
+[132/135] MAX SUM OK
+[133/135] REF DELIVERY OK
+[134/135] REF CONFIG OK
+[135/135] REFERENCE APP OK
+TOTAL 135 | OK 135 | FALHAS 0 | PULADAS 0 | v1.0.0 | 540350ms | HEAP 65536B
 ```
 
 ### Resumo final
+
+Os dois modos acrescentam a versão e o tempo decorrido em milissegundos, incluindo as pausas. O tempo e o pico de heap acima são ilustrativos. Se o relógio estiver indisponível, o relatório mostra N/D.
 
 O aviso de cada etapa mostra o resultado individual. A última notificação soma sucessos, falhas e etapas puladas. O relatório inclui os números das primeiras cinco falhas e indica com reticências se houver mais. A contagem cobre todas as etapas do modo escolhido.
 
 A execução continua após falhas recuperáveis. Uma etapa dependente de outra que falhou recebe PULADA. A limpeza do diretório ainda é tentada se a criação passou. Uma falha de join impede que os próximos testes usem estado de threads incerto. Os avisos continuam até o resumo. Se a API de notificação falhar, a aplicação tenta reenviar o aviso e conta a etapa como falha. Uma interrupção do processo ou indisponibilidade do serviço pode impedir o resumo.
 
-O retorno é zero quando todos os testes passam, o número da primeira etapa com falha ou 61 se apenas o envio do resumo falhar nas duas tentativas.
+O retorno é zero quando todos os testes passam, o número da primeira etapa com falha ou 136 se apenas o envio do resumo falhar nas duas tentativas.
 
-O usuário confirmou que as 60 etapas receberam OK em uma única execução no PS5, sem falhas nem etapas puladas. O Docker também validou a suíte completa e o resumo com pausas aceleradas. Com falhas simuladas nas etapas 14, 20 e 52, as etapas 15, 21 e 53 foram puladas e o resultado foi `TOTAL 60 | OK 54 | FALHAS 3 | PULADAS 3 | IDs 14 20 52`.
+Na suíte original, o usuário confirmou que as 60 etapas receberam OK em uma única execução no PS5, sem falhas nem etapas puladas. Na revisão com 135 etapas, o Docker validou a suíte completa e o resumo com pausas aceleradas. Com falhas simuladas nas etapas 14, 20 e 52, as etapas 15, 21 e 53 foram puladas e o resultado foi `TOTAL 135 | OK 129 | FALHAS 3 | PULADAS 3 | IDs 14 20 52`.
 
 ### Modos de execução
 
 Execute `.\docker\rust-test\test.ps1 -Quick` para gerar somente o lote novo ou `.\docker\rust-test\test.ps1` para a suíte completa. Ambos atualizam o mesmo arquivo. O Docker testa os dois fluxos, independentemente da opção escolhida. A opção reduz o tempo de teste no console.
 
-Com todos os testes aprovados, o modo rápido termina com `LOTE 4 | OK 4 | FALHAS 0 | PULADAS 0`. O completo termina com `TOTAL 60 | OK 60 | FALHAS 0 | PULADAS 0`.
+Com todos os testes aprovados, o modo rápido termina com `LOTE 15 | OK 15 | FALHAS 0 | PULADAS 0`. O completo termina com `TOTAL 135 | OK 135 | FALHAS 0 | PULADAS 0`.
 
 ### Etapas 57 a 60 — estresse e integração
 
@@ -297,7 +501,7 @@ O usuário confirmou o TIMER OK na versão com dez etapas.
 
 O [teste de canal](../rust/suite/src/channel.rs) usa uma posição compartilhada para transmitir os números de 1 a 64. A thread produtora só escreve quando a posição está vazia. A principal retira cada valor e verifica a sequência. Cada lado tem um orçamento total de 3.000 pausas de 1 ms. Esse limite não inclui o tempo de pthread_join.
 
-A mensagem **[11/60] CHANNEL OK** confirma a entrega dos 64 valores em ordem e o término da produtora. Em caso de falha, CHANNEL FAIL indica CREATE (criação), TIMEOUT (espera), ORDER (sequência) ou JOIN (término). O Docker verificou a sequência completa e o diagnóstico de falha simulada de criação.
+A mensagem **[11/135] CHANNEL OK** confirma a entrega dos 64 valores em ordem e o término da produtora. Em caso de falha, CHANNEL FAIL indica CREATE (criação), TIMEOUT (espera), ORDER (sequência) ou JOIN (término). O Docker verificou a sequência completa e o diagnóstico de falha simulada de criação.
 
 ## O que vale portar
 
