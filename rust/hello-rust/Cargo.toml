@@ -1,0 +1,14 @@
+[package]
+name = "hello-rust"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["staticlib"]
+
+[dependencies]
+ps5-platform = { path = "../ps5-platform" }
+
+[dev-dependencies]
+ps5-sys = { path = "../ps5-sys" }

@@ -1,0 +1,7 @@
+services:
+  rust:
+    image: ps5-rust-test:local
+    build:
+      context: .
+      dockerfile: docker/rust-test/Dockerfile
+    command: ["cargo", "test", "--workspace", "--locked", "--offline"]
