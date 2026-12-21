@@ -127,13 +127,13 @@ O teste de diretórios usa uma pasta exclusiva criada com mkdtemp e remove somen
 
 O Docker aprovou os dois modos e simulou falhas de notificação, alocação e envio do resumo. O usuário confirmou no PS5 as 75 etapas da v0.4.0-dev (4edd0a0), incluindo a etapa 60 ampliada.
 
-## Base do Rust SDK v0.3.0
+## Compilação e bibliotecas
 
 Para começar, use um clone Git do fork com Git, PowerShell e Docker Compose para Linux x86-64. Execute `.\docker\rust-test\test.ps1` na raiz. O script exporta os fontes C de HEAD com Git, baixa o SDK base e verifica seu hash. O Docker baixa as dependências Rust fixadas no lockfile durante a construção da imagem. O Cargo trabalha offline durante os testes.
 
-O build mantém a descrição da ferramenta em `toolchain.txt`, as dependências em `features.txt` e a documentação em `rust-api.tar.gz` dentro de `artifacts/rust/<id>`. Extraia a documentação e abra `ps5_platform/index.html`. Consulte as [notas da versão](releases/v0.3.0.md).
+O build mantém a descrição da ferramenta em `toolchain.txt`, as dependências em `features.txt` e a documentação em `rust-api.tar.gz` dentro de `artifacts/rust/<id>`. Extraia a documentação e abra `ps5_platform/index.html`. Consulte as [notas da v1.0.0](releases/v1.0.0.md).
 
-### Novas APIs
+### Interfaces disponíveis desde a v0.3.0
 
 | Interface | Uso e limites |
 | --- | --- |
@@ -303,7 +303,7 @@ Na suíte original, o usuário confirmou que as 60 etapas receberam OK em uma ú
 
 ### Modos de execução
 
-Execute `.\docker\rust-test\test.ps1 -Quick` para gerar somente o lote novo ou `.\docker\rust-test\test.ps1` para a suíte completa. Ambos atualizam o mesmo arquivo. O Docker testa os dois fluxos, independentemente da opção escolhida. A opção reduz o tempo de teste no console.
+Execute `.\docker\rust-test\test.ps1 -Quick` para gerar somente as etapas 121 a 135 ou `.\docker\rust-test\test.ps1` para a suíte completa. Ambos atualizam o mesmo arquivo. O Docker testa os dois fluxos, independentemente da opção escolhida. A opção reduz o tempo de teste no console.
 
 Com todos os testes aprovados, o modo rápido termina com `LOTE 15 | OK 15 | FALHAS 0 | PULADAS 0`. O completo termina com `TOTAL 135 | OK 135 | FALHAS 0 | PULADAS 0`.
 
@@ -416,7 +416,7 @@ Os testes cobrem as funções exercitadas. O suporte à biblioteca padrão Rust 
 
 ## Fase 2 — workspace e aplicação com heap
 
-O [workspace Cargo](../rust/Cargo.toml) inclui `suite`, `ps5-sys`, `ps5-platform`, `hello-rust`, [filesystem](../rust/filesystem/src/lib.rs), [threads](../rust/threads/src/lib.rs), [timer](../rust/timer/src/lib.rs) e [starter](../rust/starter/src/lib.rs). O último é o modelo para novos projetos. O primeiro teste da segunda fase reúne o main Rust, o alocador, as estatísticas do heap e a notificação no mesmo executável. O usuário confirmou **Rust - APP HEAP OK** no PS5 na etapa 7.
+O [workspace Cargo](../rust/Cargo.toml) inclui `suite`, `ps5-sys`, `ps5-platform`, `hello-rust`, [filesystem](../rust/filesystem/src/lib.rs), [threads](../rust/threads/src/lib.rs), [timer](../rust/timer/src/lib.rs) e [starter](../rust/starter/src/lib.rs). Na fase 2, starter era a base para projetos no workspace. A versão atual também inclui [reference](../rust/reference) e o [modelo para projetos externos](../rust/template). O primeiro teste da segunda fase reúne o main Rust, o alocador, as estatísticas do heap e a notificação no mesmo executável. O usuário confirmou **Rust - APP HEAP OK** no PS5 na etapa 7.
 
 ### Como compilar e testar
 
@@ -434,7 +434,7 @@ O script também mantém a pasta `artifacts/rust/<id>` da execução. Ela conté
 docker compose run --rm --build rust
 ```
 
-### Como adaptar o template
+### Como adaptar o starter no workspace
 
 1. Comece pelo [manifesto](../rust/starter/Cargo.toml) e pela função `message()` do starter. Edite o teste `builds_message` e a expectativa do [simulador C](../docker/rust-test/host.c) quando mudar a mensagem.
 2. Para manter o exemplo intacto, copie a pasta starter ao lado das outras crates, escolha um nome de pacote próprio e inclua a nova pasta em `members`. Para incluir outro teste no arquivo único, integre a verificação à suite e atualize a sequência esperada no [script](../docker/rust-test/build.sh). Atualize o lockfile do workspace com Cargo antes do build bloqueado.

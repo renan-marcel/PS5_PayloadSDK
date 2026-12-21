@@ -24,7 +24,7 @@ different capture duration, pass for example
 `ps5-payload-elfldr` does not provide a PS5 application identity. In this
 payload context, `sceAudioInOpen` can fail with `0x809b0081` even when
 UserService successfully finds the foreground user. This was observed on a
-PS5 at `192.168.1.177`: user routing succeeded, but AudioIn rejected the open.
+test console where user routing succeeded but AudioIn rejected the open.
 It is not evidence that microphone capture fails in a homebrew title. To verify
 actual PCM capture, package this sample as an app and launch it through the
 console's homebrew title loader; the title must have an app identity. Port 9021

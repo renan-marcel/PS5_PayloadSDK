@@ -1,5 +1,7 @@
 # PS5_PayloadSDK
 
+[Documentação em português](https://renan-marcel.github.io/PS5_PayloadSDK/) · [Rust API](https://renan-marcel.github.io/PS5_PayloadSDK/api/ps5_platform/) · [Rust SDK releases](https://github.com/renan-marcel/PS5_PayloadSDK/releases)
+
 ## Rust SDK v1.0.0
 
 This fork includes a [Rust workspace](rust/Cargo.toml) for `no_std` projects.
@@ -13,19 +15,19 @@ of the upstream C SDK version.
 
 ## C SDK and platform layer
 
-My fork of [ps5-payload-dev/sdk](https://github.com/ps5-payload-dev/sdk), merged up to
-its master of 2026-11-06, after its v0.45 release. It adds one thing the upstream SDK does not have: a **platform
-layer** (`platform/`) that holds, in one place, what every one of my PS5
-homebrew projects needs from the console and cannot take from the SDK as
-released. [PS5_Vulkan](https://github.com/mihawk-99/PS5_Vulkan) (the RADV
+This repository extends [mihawk-99/PS5_PayloadSDK](https://github.com/mihawk-99/PS5_PayloadSDK).
+Its C base incorporates [ps5-payload-dev/sdk](https://github.com/ps5-payload-dev/sdk)
+through 2026-11-06, after v0.45. The **platform layer** (`platform/`) provides
+shared compatibility functions for homebrew projects.
+[PS5_Vulkan](https://github.com/mihawk-99/PS5_Vulkan) (the RADV
 port and ps5vk), [PS5_RetroArch](https://github.com/mihawk-99/PS5_RetroArch),
 [PS5_vkQuake](https://github.com/mihawk-99/PS5_vkQuake) and their titles each
-pin one revision of this fork.
+pin revisions of the C platform fork.
 
 For a repository map, subsystem analysis, sample catalog and notes on controller microphone support, see [BASE_CONHECIMENTO.md](BASE_CONHECIMENTO.md).
 
-Everything below [the upstream SDK](#the-upstream-sdk) is upstream's own
-documentation and applies unchanged.
+The [upstream SDK](#the-upstream-sdk) instructions cover the C distribution.
+For Rust builds and the 135-step suite, follow the [Rust guide](Docs/Rust.md).
 
 ## The platform layer
 
@@ -140,12 +142,12 @@ john@localhost:ps5-payload-dev/sdk$ sudo make DESTDIR=/opt/ps5-payload-sdk insta
 ## Reporting Bugs
 If you encounter problems with the SDK, please [file a github issue][issues].
 If you plan on sending pull requests which affect more than a few lines of code,
-please file an issue before you start to work on you changes. This will allow us
+please file an issue before you start to work on your changes. This will allow us
 to discuss the solution properly before you commit time and effort.
 
 ## License
 Files in the folder include/freebsd are licenced under BSD licences.
-Unless otherwhise explicitly stated inside a file, the rest are licensed under
+Unless otherwise explicitly stated inside a file, the rest are licensed under
 the GPLv3+.
 
 [issues]: https://github.com/ps5-payload-dev/sdk/issues/new

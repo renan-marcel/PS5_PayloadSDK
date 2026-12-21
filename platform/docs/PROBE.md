@@ -1,5 +1,7 @@
 # What the console measured
 
+These measurements belong to the C platform project. The [evidence directory](../evidence) contains the recorded runs. The [Rust suite](../../Docs/Roadmap.md) has separate results and a different test environment.
+
 The capability probe (src/probe.c) establishes, on my console and in the
 RetroArch title's own process, the memory behaviour this layer builds on. It
 runs as a test aid of ../PS5_RetroArch: a test run uploads
