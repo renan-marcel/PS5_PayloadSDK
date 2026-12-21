@@ -12,7 +12,7 @@ Somente a [v0.3.0](https://github.com/renan-marcel/PS5_PayloadSDK/releases/tag/v
 | v0.2.0 | Reserva de buffers com tratamento de falhas, leitura exata, relógio monotônico e threads com espera pelo término |
 | v0.3.0 | Integração de arrayvec, byteorder e libm, testes automatizados, documentação HTML e distribuição no GitHub |
 
-## Cobertura das 120 etapas
+## Cobertura das 135 etapas
 
 | Etapas | O que verificam |
 | --- | --- |
@@ -28,12 +28,13 @@ Somente a [v0.3.0](https://github.com/renan-marcel/PS5_PayloadSDK/releases/tag/v
 | 76–90 | Nomes, diretórios, movimentação, cópia em blocos e integridade |
 | 91–105 | Canais limitados, prazos, encerramento e mensagens em ordem |
 | 106–120 | Processamento e entrega de mensagens pelo modelo de aplicativo externo |
+| 121–135 | Aplicação de referência, processamento em thread, dados binários e arquivo temporário |
 
 O usuário confirmou 75/75 no PS5 com a v0.4.0-dev (4edd0a0), incluindo a integração ampliada da etapa 60. Consulte o [guia](Rust.md) e as [notas da última versão publicada](releases/v0.3.0.md).
 
 ## Desenvolvimento e próximas versões
 
-O usuário confirmou 76–90 no PS5 no modo rápido da v0.5.0-dev (6f73121). A v0.6.0-dev passou em 15 testes unitários e nas 105 etapas no Docker. A v0.7.0-dev passou nas 120 etapas no Docker. O modelo externo compilou com e sem alloc. Faltam as confirmações de 91–105 e 106–120 no PS5.
+O usuário confirmou 76–90 no PS5 no modo rápido da v0.5.0-dev (6f73121). A v0.6.0-dev passou em 15 testes unitários e nas 105 etapas no Docker. A v0.7.0-dev passou nas 120 etapas no Docker. O modelo externo compilou com e sem alloc. A v0.8.0-dev passou nas 135 etapas em dez execuções completas no Docker e nos 17 testes unitários do workspace. Faltam as confirmações dos lotes 91–105, 106–120 e 121–135 no PS5.
 
 Os lotes de 15 são uma proposta para os testes de funcionalidade. A partir da v0.9.0, o foco passa a ser repetir a suíte em condições diferentes e estabilizar as interfaces.
 

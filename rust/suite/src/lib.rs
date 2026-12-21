@@ -31,6 +31,7 @@ mod diagnostics;
 mod storage;
 mod concurrency;
 mod project;
+mod reference;
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -120,6 +121,7 @@ fn check(step: usize) -> Check {
         76..=77 | 84..=90 => storage::check(step),
         91..=105 => concurrency::check(step),
         106..=120 => project::check(step),
+        121..=135 => reference::check(step),
         _ => Err("UNKNOWN STEP"),
     }?;
     (LIVE.load(Relaxed) == 0).then_some(()).ok_or("HEAP FAIL FREE")
@@ -205,6 +207,21 @@ const LABELS: &[&str] = &[
     "DELIVERY ERROR OK",
     "REUSE BUFFER OK",
     "HEAP PARITY OK",
+    "REF WORKER OK",
+    "REF RESTART OK",
+    "FRAME ENCODE OK",
+    "FRAME EDGES OK",
+    "SHORT FRAME OK",
+    "FRAME MAGIC OK",
+    "FRAME VERSION OK",
+    "FRAME COUNT OK",
+    "FRAME FILE OK",
+    "THRESHOLD OK",
+    "NO HITS OK",
+    "MAX SUM OK",
+    "REF DELIVERY OK",
+    "REF CONFIG OK",
+    "REFERENCE APP OK",
 ];
 
 // Keep output independent of the heap, including during allocation failures.
@@ -284,7 +301,7 @@ pub extern "C" fn main(_: c_int, _: *mut *mut c_char, _: *mut *mut c_char) -> c_
     let start = ps5_platform::time::Instant::now().ok();
     let mut report = Report::default();
     let mut unsafe_to_continue = false;
-    for (i, label) in LABELS.iter().enumerate().skip(if quick { 105 } else { 0 }) {
+    for (i, label) in LABELS.iter().enumerate().skip(if quick { LABELS.len() - 15 } else { 0 }) {
         let step = i + 1;
         let blocked = unsafe_to_continue || match step {
             13..=15 | 18..=21 | 53 | 79..=82 => !passed[step - 1],

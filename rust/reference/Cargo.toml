@@ -1,0 +1,12 @@
+[package]
+name = "reference"
+version = "0.8.0-dev"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["staticlib"]
+
+[dependencies]
+ps5-platform = { path = "../ps5-platform" }
+arrayvec = { version = "0.7", default-features = false }

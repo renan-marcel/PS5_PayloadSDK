@@ -17,7 +17,7 @@ static int notified;
 void *ps5_heap_memalign(size_t alignment, size_t size) {
     const char *fail = getenv("FAIL_ALLOC");
     unsigned attempt = ++attempts;
-    if (getenv("QUICK") && notified == 14 && getenv("FAIL_PROJECT")) return NULL;
+    if (notified == 119 && getenv("FAIL_PROJECT")) return NULL;
     if (notified == 56 && getenv("FAIL_FRAGMENT")) return NULL;
     if (notified == 66 && getenv("FAIL_CLEANUP")) return NULL;
     if (notified == 22 && size == 8192 && getenv("FAIL_REALLOC")) return NULL;
@@ -47,6 +47,7 @@ struct request { unsigned char reserved[45]; char message[3075]; };
 #include <pthread.h>
 int __real_mkstemp(char *path);
 int __wrap_mkstemp(char *path) {
+    if (getenv("QUICK") && notified == 8 && getenv("FAIL_REF_FILE")) return -1;
     if (notified == 86 && getenv("FAIL_COPY")) return -1;
     if (notified == 58 && getenv("FAIL_IO")) return -1;
     if (notified == 59 && getenv("FAIL_INTEGRATION")) return -1;
@@ -61,6 +62,7 @@ int __real_pthread_create(pthread_t *, const pthread_attr_t *, void *(*)(void *)
 int __wrap_pthread_create(pthread_t *id, const pthread_attr_t *attr,
                           void *(*start)(void *), void *arg) {
     static unsigned created, producers;
+    if (getenv("QUICK") && notified == 0 && getenv("FAIL_REF_WORKER")) return 11;
     if (notified == 103 && getenv("FAIL_SECOND") && ++producers == 2) return 11;
     if (notified == 57 && getenv("FAIL_WORKER") && ++created == 3) return 11;
     if (notified == 10 && getenv("FAIL_CHANNEL")) return 11;
@@ -77,8 +79,8 @@ int __wrap_usleep(unsigned micros) {
 }
 int sceKernelSendNotificationRequest(int a, struct request *r, size_t size, int b) {
     if (a || b || !r || size != sizeof *r || live || pauses != 8u * notified) abort();
-    if (getenv("FAIL_NOTIFY") && !strcmp(r->message, "[04/120] PS5-SYS OK")) return -1;
-    if (getenv("FAIL_VERSION") && !strcmp(r->message, "[61/120] VERSION OK")) return -1;
+    if (getenv("FAIL_NOTIFY") && !strcmp(r->message, "[04/135] PS5-SYS OK")) return -1;
+    if (getenv("FAIL_VERSION") && !strcmp(r->message, "[61/135] VERSION OK")) return -1;
     if (getenv("FAIL_SUMMARY") && !strncmp(r->message, "LOTE ", 5)) return -1;
     ++notified;
     puts(r->message);
@@ -87,7 +89,9 @@ int sceKernelSendNotificationRequest(int a, struct request *r, size_t size, int 
 #else
 int sceKernelSendNotificationRequest(int a, struct request *r, size_t size, int b) {
     const char *fail = getenv("FAIL_ALLOC");
-#ifdef PROJECT
+#ifdef REFERENCE
+    const char *expected = "Rust | N 4 | SUM 72 | >= 20 | HITS 2";
+#elif defined(PROJECT)
     const char *expected = "Rust App | N 3 | SUM 60";
 #else
     const char *expected = !fail ? "Rust - APP HEAP OK" :
