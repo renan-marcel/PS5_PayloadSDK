@@ -6,4 +6,4 @@ WORKDIR /test
 COPY rust/ ./
 RUN cargo fetch --locked
 COPY docker/rust-test/*.sh docker/rust-test/*.c /tools/
-RUN sed -i 's/\r$//' /tools/*.sh probe/build.sh
+RUN sed -i 's/\r$//' /tools/*.sh probe/build.sh samples/build.sh samples/tests/host.sh
