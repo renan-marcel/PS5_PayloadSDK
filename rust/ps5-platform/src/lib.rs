@@ -5,6 +5,7 @@ pub mod heap;
 pub mod fs;
 pub mod time;
 pub mod thread;
+pub mod channel;
 
 use ps5_sys::NotifyRequest;
 

@@ -12,7 +12,7 @@ Somente a [v0.3.0](https://github.com/renan-marcel/PS5_PayloadSDK/releases/tag/v
 | v0.2.0 | Reserva de buffers com tratamento de falhas, leitura exata, relógio monotônico e threads com espera pelo término |
 | v0.3.0 | Integração de arrayvec, byteorder e libm, testes automatizados, documentação HTML e distribuição no GitHub |
 
-## Cobertura das 90 etapas
+## Cobertura das 105 etapas
 
 | Etapas | O que verificam |
 | --- | --- |
@@ -26,12 +26,13 @@ Somente a [v0.3.0](https://github.com/renan-marcel/PS5_PayloadSDK/releases/tag/v
 | 57–60 | Estresse de memória, threads, arquivos e integração |
 | 61–75 | Diagnóstico, recuperação e resumo com versão e tempo |
 | 76–90 | Nomes, diretórios, movimentação, cópia em blocos e integridade |
+| 91–105 | Canais limitados, prazos, encerramento e mensagens em ordem |
 
 O usuário confirmou 75/75 no PS5 com a v0.4.0-dev (4edd0a0), incluindo a integração ampliada da etapa 60. Consulte o [guia](Rust.md) e as [notas da última versão publicada](releases/v0.3.0.md).
 
 ## Desenvolvimento e próximas versões
 
-A v0.5.0-dev passou em 13 testes unitários, nas 90 etapas completas e nas 15 do modo rápido no Docker. Falta validar 76–90 no PS5.
+O usuário confirmou 76–90 no PS5 no modo rápido da v0.5.0-dev (6f73121). A v0.6.0-dev passou em 15 testes unitários e nas 105 etapas no Docker. Falta validar o lote 91–105 no PS5.
 
 Os lotes de 15 são uma proposta para os testes de funcionalidade. A partir da v0.9.0, o foco passa a ser repetir a suíte em condições diferentes e estabilizar as interfaces.
 
