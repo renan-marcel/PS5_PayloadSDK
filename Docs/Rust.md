@@ -1,8 +1,39 @@
 # Uso do PS5_PayloadSDK em projetos Rust
 
-## Rust SDK v0.6.0-dev
+## Rust SDK v0.7.0-dev
 
-A suíte completa executa 105 etapas. O modo rápido cobre 91 a 105. Consulte o [roadmap](Roadmap.md) para os próximos lotes. A v0.6.0-dev passou nos dois modos no Docker e aguarda validação no PS5.
+A suíte completa cobre 120 etapas. O modo rápido executa 106 a 120. As etapas 91 a 120 ainda aguardam confirmação no PS5. Consulte o [roadmap](Roadmap.md).
+
+### Criar um projeto fora do repositório
+
+Com Git, PowerShell e Docker configurado para Linux x86-64, use esta revisão do SDK. Escolha uma pasta nova para a aplicação.
+
+```powershell
+$sdk = 'C:\Dev\PS5_PayloadSDK'
+$app = 'C:\Dev\MeuProjetoRust'
+if (Test-Path -LiteralPath $app) { throw 'Escolha uma pasta nova' }
+Copy-Item -LiteralPath "$sdk\rust\template" -Destination $app -Recurse
+Set-Location -LiteralPath $app
+.\build.ps1 -SdkRoot $sdk
+.\build.ps1 -SdkRoot $sdk -Alloc
+```
+
+O primeiro build usa um buffer na pilha. O segundo habilita o alocador do SDK e substitui o mesmo `output/app.elf` no projeto externo. O parâmetro `-OutputDir` muda o destino. A suíte do SDK continua em `C:\Dev\output\suite.elf`.
+
+O [modelo](../rust/template/src/lib.rs) tem workspace e lockfile próprios. O script copia Cargo.toml, Cargo.lock e src para o contêiner. A pasta sdk com as duas bibliotecas Rust é criada durante o build a partir do commit HEAD do clone indicado. Mantenha esse clone disponível e compatível com o lockfile. O Cargo executado diretamente na cópia externa precisa dessas dependências. O Docker prepara o SDK C e o Cargo roda offline com as dependências disponíveis na imagem.
+
+Edite src/app.rs para alterar o processamento e src/lib.rs para definir os dados e a notificação. O exemplo soma três números e envia `Rust App | N 3 | SUM 60`. O teste automatizado do SDK compila as duas configurações, confere a mensagem em Linux e lista os segmentos do ELF. A aplicação externa ainda não foi executada no PS5.
+
+### Etapas 106 a 120 — lógica compartilhada com o aplicativo externo
+
+| Etapas | Verificação |
+| --- | --- |
+| 106–110 | Mensagem padrão, lista vazia, zero, valor máximo e estouro da soma |
+| 111–114 | Nome UTF-8 válido e rejeição de nomes em branco, com NUL ou com quebra de linha |
+| 115–117 | Buffer exato, curto e vazio, sem entrega de saída parcial |
+| 118–120 | Falha na entrega, reutilização do buffer e igualdade entre pilha e heap |
+
+Essas etapas usam o código do modelo incluído no SDK. Alterações feitas na cópia externa afetam apenas a aplicação externa.
 
 ### Etapas 91 a 105 — concorrência
 
@@ -18,7 +49,7 @@ A suíte completa executa 105 etapas. O modo rápido cobre 91 a 105. Consulte o 
 
 A biblioteca oferece [Channel<N>](../rust/ps5-platform/src/channel.rs), uma fila FIFO de valores usize com capacidade fixa positiva e sem heap. As operações try_send, try_recv e try_close retornam Busy se outra operação estiver em andamento. Após o fechamento, as mensagens pendentes continuam disponíveis. Os métodos send_timeout e recv_timeout tentam imediatamente e usam o relógio monotônico para limitar as novas tentativas, com pausas de até 1 ms. O escalonamento pode prolongar a espera real. A fila não garante prioridade entre concorrentes.
 
-No Docker, o lote rápido roda dez vezes. Um teste separado força a falha de criação do segundo produtor na etapa 104 e verifica se a etapa 105 ainda passa. O usuário confirmou no PS5 o lote rápido 76–90 da v0.5.0-dev (6f73121).
+No Docker, a suíte completa roda dez vezes. Um teste separado força a falha de criação do segundo produtor na etapa 104 e verifica se a etapa 105 ainda passa. O usuário confirmou no PS5 o lote rápido 76–90 da v0.5.0-dev (6f73121).
 
 ### Etapas 76 a 90 — arquivos e diretórios
 
@@ -71,117 +102,132 @@ A etapa 60 agora executa uma verificação adicional com [três crates](../rust/
 
 ## Teste único no console
 
-O build padrão gera apenas **`C:\Dev\output\suite.elf`**. O [programa em Rust](../rust/suite/src/lib.rs) executa as 105 etapas em sequência. O mesmo main e o mesmo alocador permanecem ativos durante todo o teste. As etapas 1 e 2 usam a ponte C, a 4 chama diretamente a função de notificação do SDK, a 5 verifica a API segura e a 6 compara o endereço do main Rust com o símbolo visto pelo C.
+O build padrão gera apenas **`C:\Dev\output\suite.elf`**. O [programa em Rust](../rust/suite/src/lib.rs) executa as 120 etapas em sequência. O mesmo main e o mesmo alocador permanecem ativos durante todo o teste. As etapas 1 e 2 usam a ponte C, a 4 chama diretamente a função de notificação do SDK, a 5 verifica a API segura e a 6 compara o endereço do main Rust com o símbolo visto pelo C.
 
-Há uma pausa programada de quatro segundos entre avisos. A suíte completa tem 420 segundos de pausas até o resumo. O modo rápido tem 60 segundos de pausas até o resumo e executa somente as etapas 91 a 105. O tempo das operações é adicional.
+Há uma pausa programada de quatro segundos entre avisos. A suíte completa tem 480 segundos de pausas até o resumo. O modo rápido tem 60 segundos de pausas até o resumo e executa somente as etapas 106 a 120. O tempo das operações é adicional.
 
 ```text
-[01/105] SUM OK
-[02/105] BUFFER OK
-[03/105] HEAP OK
-[04/105] PS5-SYS OK
-[05/105] PS5-PLATFORM OK
-[06/105] APP OK
-[07/105] APP HEAP OK
-[08/105] FILESYSTEM OK
-[09/105] THREADS OK
-[10/105] TIMER OK
-[11/105] CHANNEL OK
-[12/105] DIRECTORY OK
-[13/105] FILES OK
-[14/105] LIST OK
-[15/105] RENAME OK
-[16/105] CLEANUP OK
-[17/105] SEEK OK
-[18/105] OVERWRITE OK
-[19/105] APPEND OK
-[20/105] TRUNCATE OK
-[21/105] EOF OK
-[22/105] ALIGN OK
-[23/105] REALLOC OK
-[24/105] FRAGMENT OK
-[25/105] CROSS FREE OK
-[26/105] HEAP STATS OK
-[27/105] UTF8 OK
-[28/105] INVALID UTF8 OK
-[29/105] UTF16 OK
-[30/105] PARSE OK
-[31/105] FORMAT OK
-[32/105] MUTEX OK
-[33/105] TRYLOCK OK
-[34/105] SEM COUNT OK
-[35/105] SEM POST OK
-[36/105] SEM THREAD OK
-[37/105] F32 OK
-[38/105] F64 OK
-[39/105] IEEE OK
-[40/105] CONVERT OK
-[41/105] DOT PRODUCT OK
-[42/105] ENDIAN OK
-[43/105] PACK OK
-[44/105] UNPACK OK
-[45/105] BOUNDS OK
-[46/105] BINARY FILE OK
-[47/105] REALTIME OK
-[48/105] RESOLUTION OK
-[49/105] LEAP YEAR OK
-[50/105] DURATION OK
-[51/105] DEADLINE OK
-[52/105] ABI LAYOUT OK
-[53/105] STRUCT OK
-[54/105] CALLBACK OK
-[55/105] C STRING OK
-[56/105] QSORT OK
-[57/105] HEAP STRESS OK
-[58/105] THREAD STRESS OK
-[59/105] FILE STRESS OK
-[60/105] INTEGRATION OK
-[61/105] VERSION OK
-[62/105] REPORT LIMIT OK
-[63/105] REPORT UTF8 OK
-[64/105] NOTIFY LIMIT OK
-[65/105] NOTIFY NUL OK
-[66/105] ALLOC LIMIT OK
-[67/105] HEAP CLEANUP OK
-[68/105] SEEK RANGE OK
-[69/105] SIZE RANGE OK
-[70/105] SHORT READ OK
-[71/105] TIME RANGE OK
-[72/105] ELAPSED OK
-[73/105] FAILURE IDS OK
-[74/105] RECOVERY OK
-[75/105] SUMMARY OK
-[76/105] PATH COMPONENT OK
-[77/105] PATH BYTES OK
-[78/105] PRIVATE DIR OK
-[79/105] MISSING FILE OK
-[80/105] EXCLUSIVE OK
-[81/105] SUBDIR OK
-[82/105] MOVE OK
-[83/105] TREE CLEANUP OK
-[84/105] CURSOR OK
-[85/105] EMPTY COPY OK
-[86/105] BLOCK COPY OK
-[87/105] PARTIAL COPY OK
-[88/105] COPY OFFSET OK
-[89/105] COPY LIMIT OK
-[90/105] COPY INTEGRITY OK
-[91/105] QUEUE EMPTY OK
-[92/105] ZERO VALUE OK
-[93/105] QUEUE FULL OK
-[94/105] FIFO WRAP OK
-[95/105] RECV TIMEOUT OK
-[96/105] SEND TIMEOUT OK
-[97/105] CHANNEL CLOSE OK
-[98/105] DRAIN OK
-[99/105] ZERO WAIT OK
-[100/105] ATOMIC COUNT OK
-[101/105] PRODUCER OK
-[102/105] CONSUMER OK
-[103/105] SHUTDOWN OK
-[104/105] TWO PRODUCERS OK
-[105/105] FIFO STRESS OK
-TOTAL 105 | OK 105 | FALHAS 0 | PULADAS 0 | v0.6.0-dev | 420350ms
+[01/120] SUM OK
+[02/120] BUFFER OK
+[03/120] HEAP OK
+[04/120] PS5-SYS OK
+[05/120] PS5-PLATFORM OK
+[06/120] APP OK
+[07/120] APP HEAP OK
+[08/120] FILESYSTEM OK
+[09/120] THREADS OK
+[10/120] TIMER OK
+[11/120] CHANNEL OK
+[12/120] DIRECTORY OK
+[13/120] FILES OK
+[14/120] LIST OK
+[15/120] RENAME OK
+[16/120] CLEANUP OK
+[17/120] SEEK OK
+[18/120] OVERWRITE OK
+[19/120] APPEND OK
+[20/120] TRUNCATE OK
+[21/120] EOF OK
+[22/120] ALIGN OK
+[23/120] REALLOC OK
+[24/120] FRAGMENT OK
+[25/120] CROSS FREE OK
+[26/120] HEAP STATS OK
+[27/120] UTF8 OK
+[28/120] INVALID UTF8 OK
+[29/120] UTF16 OK
+[30/120] PARSE OK
+[31/120] FORMAT OK
+[32/120] MUTEX OK
+[33/120] TRYLOCK OK
+[34/120] SEM COUNT OK
+[35/120] SEM POST OK
+[36/120] SEM THREAD OK
+[37/120] F32 OK
+[38/120] F64 OK
+[39/120] IEEE OK
+[40/120] CONVERT OK
+[41/120] DOT PRODUCT OK
+[42/120] ENDIAN OK
+[43/120] PACK OK
+[44/120] UNPACK OK
+[45/120] BOUNDS OK
+[46/120] BINARY FILE OK
+[47/120] REALTIME OK
+[48/120] RESOLUTION OK
+[49/120] LEAP YEAR OK
+[50/120] DURATION OK
+[51/120] DEADLINE OK
+[52/120] ABI LAYOUT OK
+[53/120] STRUCT OK
+[54/120] CALLBACK OK
+[55/120] C STRING OK
+[56/120] QSORT OK
+[57/120] HEAP STRESS OK
+[58/120] THREAD STRESS OK
+[59/120] FILE STRESS OK
+[60/120] INTEGRATION OK
+[61/120] VERSION OK
+[62/120] REPORT LIMIT OK
+[63/120] REPORT UTF8 OK
+[64/120] NOTIFY LIMIT OK
+[65/120] NOTIFY NUL OK
+[66/120] ALLOC LIMIT OK
+[67/120] HEAP CLEANUP OK
+[68/120] SEEK RANGE OK
+[69/120] SIZE RANGE OK
+[70/120] SHORT READ OK
+[71/120] TIME RANGE OK
+[72/120] ELAPSED OK
+[73/120] FAILURE IDS OK
+[74/120] RECOVERY OK
+[75/120] SUMMARY OK
+[76/120] PATH COMPONENT OK
+[77/120] PATH BYTES OK
+[78/120] PRIVATE DIR OK
+[79/120] MISSING FILE OK
+[80/120] EXCLUSIVE OK
+[81/120] SUBDIR OK
+[82/120] MOVE OK
+[83/120] TREE CLEANUP OK
+[84/120] CURSOR OK
+[85/120] EMPTY COPY OK
+[86/120] BLOCK COPY OK
+[87/120] PARTIAL COPY OK
+[88/120] COPY OFFSET OK
+[89/120] COPY LIMIT OK
+[90/120] COPY INTEGRITY OK
+[91/120] QUEUE EMPTY OK
+[92/120] ZERO VALUE OK
+[93/120] QUEUE FULL OK
+[94/120] FIFO WRAP OK
+[95/120] RECV TIMEOUT OK
+[96/120] SEND TIMEOUT OK
+[97/120] CHANNEL CLOSE OK
+[98/120] DRAIN OK
+[99/120] ZERO WAIT OK
+[100/120] ATOMIC COUNT OK
+[101/120] PRODUCER OK
+[102/120] CONSUMER OK
+[103/120] SHUTDOWN OK
+[104/120] TWO PRODUCERS OK
+[105/120] FIFO STRESS OK
+[106/120] APP STACK OK
+[107/120] NO SAMPLES OK
+[108/120] ZERO SAMPLE OK
+[109/120] MAX SAMPLE OK
+[110/120] SUM OVERFLOW OK
+[111/120] UTF8 NAME OK
+[112/120] BLANK NAME OK
+[113/120] NUL NAME OK
+[114/120] CONTROL NAME OK
+[115/120] EXACT FIT OK
+[116/120] SHORT OUTPUT OK
+[117/120] EMPTY OUTPUT OK
+[118/120] DELIVERY ERROR OK
+[119/120] REUSE BUFFER OK
+[120/120] HEAP PARITY OK
+TOTAL 120 | OK 120 | FALHAS 0 | PULADAS 0 | v0.7.0-dev | 480350ms
 ```
 
 ### Resumo final
@@ -192,15 +238,15 @@ O aviso de cada etapa mostra o resultado individual. A última notificação som
 
 A execução continua após falhas recuperáveis. Uma etapa dependente de outra que falhou recebe PULADA. A limpeza do diretório ainda é tentada se a criação passou. Uma falha de join impede que os próximos testes usem estado de threads incerto. Os avisos continuam até o resumo. Se a API de notificação falhar, a aplicação tenta reenviar o aviso e conta a etapa como falha. Uma interrupção do processo ou indisponibilidade do serviço pode impedir o resumo.
 
-O retorno é zero quando todos os testes passam, o número da primeira etapa com falha ou 106 se apenas o envio do resumo falhar nas duas tentativas.
+O retorno é zero quando todos os testes passam, o número da primeira etapa com falha ou 121 se apenas o envio do resumo falhar nas duas tentativas.
 
-Na suíte original, o usuário confirmou que as 60 etapas receberam OK em uma única execução no PS5, sem falhas nem etapas puladas. Na revisão com 105 etapas, o Docker validou a suíte completa e o resumo com pausas aceleradas. Com falhas simuladas nas etapas 14, 20 e 52, as etapas 15, 21 e 53 foram puladas e o resultado foi `TOTAL 105 | OK 99 | FALHAS 3 | PULADAS 3 | IDs 14 20 52`.
+Na suíte original, o usuário confirmou que as 60 etapas receberam OK em uma única execução no PS5, sem falhas nem etapas puladas. Na revisão com 120 etapas, o Docker validou a suíte completa e o resumo com pausas aceleradas. Com falhas simuladas nas etapas 14, 20 e 52, as etapas 15, 21 e 53 foram puladas e o resultado foi `TOTAL 120 | OK 114 | FALHAS 3 | PULADAS 3 | IDs 14 20 52`.
 
 ### Modos de execução
 
 Execute `.\docker\rust-test\test.ps1 -Quick` para gerar somente o lote novo ou `.\docker\rust-test\test.ps1` para a suíte completa. Ambos atualizam o mesmo arquivo. O Docker testa os dois fluxos, independentemente da opção escolhida. A opção reduz o tempo de teste no console.
 
-Com todos os testes aprovados, o modo rápido termina com `LOTE 15 | OK 15 | FALHAS 0 | PULADAS 0`. O completo termina com `TOTAL 105 | OK 105 | FALHAS 0 | PULADAS 0`.
+Com todos os testes aprovados, o modo rápido termina com `LOTE 15 | OK 15 | FALHAS 0 | PULADAS 0`. O completo termina com `TOTAL 120 | OK 120 | FALHAS 0 | PULADAS 0`.
 
 ### Etapas 57 a 60 — estresse e integração
 
@@ -396,7 +442,7 @@ O usuário confirmou o TIMER OK na versão com dez etapas.
 
 O [teste de canal](../rust/suite/src/channel.rs) usa uma posição compartilhada para transmitir os números de 1 a 64. A thread produtora só escreve quando a posição está vazia. A principal retira cada valor e verifica a sequência. Cada lado tem um orçamento total de 3.000 pausas de 1 ms. Esse limite não inclui o tempo de pthread_join.
 
-A mensagem **[11/105] CHANNEL OK** confirma a entrega dos 64 valores em ordem e o término da produtora. Em caso de falha, CHANNEL FAIL indica CREATE (criação), TIMEOUT (espera), ORDER (sequência) ou JOIN (término). O Docker verificou a sequência completa e o diagnóstico de falha simulada de criação.
+A mensagem **[11/120] CHANNEL OK** confirma a entrega dos 64 valores em ordem e o término da produtora. Em caso de falha, CHANNEL FAIL indica CREATE (criação), TIMEOUT (espera), ORDER (sequência) ou JOIN (término). O Docker verificou a sequência completa e o diagnóstico de falha simulada de criação.
 
 ## O que vale portar
 
