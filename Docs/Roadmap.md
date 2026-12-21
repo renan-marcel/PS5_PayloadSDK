@@ -4,7 +4,7 @@ O objetivo da v1.0.0 é permitir que outro desenvolvedor crie um projeto Rust `n
 
 ## Entregas até a v0.3.0
 
-Somente a [v0.3.0](https://github.com/renan-marcel/PS5_PayloadSDK/releases/tag/v0.3.0) foi publicada. As duas primeiras linhas descrevem marcos de desenvolvimento incorporados a ela.
+Nesta fase, apenas a [v0.3.0](https://github.com/renan-marcel/PS5_PayloadSDK/releases/tag/v0.3.0) foi publicada. As duas primeiras linhas descrevem marcos de desenvolvimento incorporados a ela.
 
 | Marco | Entrega |
 | --- | --- |
@@ -30,7 +30,7 @@ Somente a [v0.3.0](https://github.com/renan-marcel/PS5_PayloadSDK/releases/tag/v
 | 106–120 | Processamento e entrega de mensagens pelo modelo de aplicativo externo |
 | 121–135 | Aplicação de referência, processamento em thread, dados binários e arquivo temporário |
 
-O usuário confirmou 75/75 no PS5 com a v0.4.0-dev (4edd0a0), incluindo a integração ampliada da etapa 60. Consulte o [guia](Rust.md) e as [notas da última versão publicada](releases/v0.3.0.md).
+O usuário confirmou 75/75 no PS5 com a v0.4.0-dev (4edd0a0), incluindo a integração ampliada da etapa 60. Consulte o [guia](Rust.md) e as [notas da versão estável](releases/v1.0.0.md).
 
 ## Validação e versão estável
 
@@ -49,6 +49,6 @@ Os testes funcionais foram organizados em lotes de 15. A partir da v0.9.0, o foc
 | v0.8.0 | 121–135 | Aplicação de referência. Combinar processamento em thread, dados binários e arquivos. Verificar o resultado também no PS5. |
 | v0.9.0 | Regressão | [API candidata e ensaio de estabilidade](Rust.md). Conferir as 135 etapas no console, registrar versão, firmware, duração e pico do heap Rust. |
 | v1.0.0-rc.1 | Aceitação | Build reproduzido a partir de um clone limpo, documentação validada e 135 etapas aprovadas no PS5. |
-| v1.0.0 | Estável | Versão local com API versionada, política de compatibilidade, guia de migração, exemplos, documentação e resultados de validação. |
+| v1.0.0 | Estável | Versão estável com API versionada, política de compatibilidade, guia de migração, exemplos, documentação e resultados de validação. |
 
 Para cada lote, manter um único `C:\Dev\output\suite.elf`, execução rápida do lote novo, execução completa para regressão e resumo com sucessos, falhas e etapas puladas. Registrar separadamente os resultados do Docker e do console. O suporte integral à biblioteca padrão Rust e a publicação no crates.io ficam fora deste plano.
