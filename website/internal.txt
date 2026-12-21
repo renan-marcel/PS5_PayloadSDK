@@ -1,0 +1,55 @@
+thread_destructor Liga o callback destructor ao objeto object. next encadeia os callbacks até a saída da thread.
+tracked Mantém fd e path do diretório aberto. device e inode permitem conferir sua identidade.
+stream Iterador de diretório com fd e buffer de 64 KiB. offset e bytes delimitam a leitura, entry guarda o resultado e finished sinaliza o fim.
+arena Controla uma região com os vetores run e used para páginas contíguas e ocupação. used_pages totaliza páginas e next encadeia arenas.
+kept Encadeia via next as regiões mantidas pelo alocador simplificado.
+group Agrupa descritores members com posição e identidade comuns. pins e inflight impedem suspensão durante operações. state e dying acompanham transições e encerramento. path e flags permitem reabertura.
+heap_segment Relaciona offset na reserva e extensão bytes à origem direct_start.
+span Representa os limites low e high de uma faixa na consulta de memória.
+memstream Liga o FILE às saídas buffer_out e size_out. reader lê de read_fd e atualiza data, length e capacity sob lock. changed sinaliza progresso. eof e failed indicam término ou erro.
+ps5_microphone A thread lê blocos de grain quadros na frequência rate. mutex e available protegem a fila queue de capacity posições a partir de head com count itens. Os indicadores de inicialização permitem liberar os recursos após falha parcial. Os contadores alimentam get_stats.
+offload_names Armazena count nomes no vetor names de capacidade fixa.
+offload_block Nó de fila. size indica quantos bytes seguem no vetor flexível e next aponta ao próximo bloco.
+ps5_offload A thread consome blocos entre head e tail. queued mede a fila em bytes. lock e changed coordenam acesso. ending e failed distinguem fim e erro. at guarda a posição entre local_path e server_path.
+unit Relaciona o endereço virtual address à unidade de memória direta direct_start e à proteção corrente.
+thread_stack Descreve uma pilha pela base e sua alocação de memória direta.
+thread_record Vincula thread, pilha, função start e argument. mxcsr conserva o ambiente numérico. detached e finished controlam a recuperação da pilha. next liga os registros.
+plain_start Transporta a função start, argument e o estado numérico mxcsr até a nova thread.
+backtrace_walk Acumula count endereços no vetor frames limitado a size entradas.
+Text Escreve em uma fatia mutável emprestada bytes e contabiliza a ocupação em used.
+app.Error Nome inválido, soma fora do intervalo, capacidade insuficiente ou falha de entrega.
+Text::write_str Acrescenta s se houver espaço para o texto inteiro. Retorna fmt::Error em excesso de tamanho ou capacidade.
+run Valida name, soma samples com verificação de estouro e formata a mensagem em buffer. Chama deliver uma vez se a formatação tiver sucesso. false gera Delivery.
+CountedHeap Alocador da suíte que delega a Ps5Heap e mede blocos vivos, bytes em uso e pico com contadores atômicos.
+CountedHeap::alloc Encaminha layout e atualiza LIVE, BYTES e PEAK somente se obtiver um bloco.
+CountedHeap::dealloc Desconta o tamanho do layout, devolve ptr à plataforma e reduz o número de blocos vivos.
+Line Linha de relatório com armazenamento fixo bytes e comprimento len em bytes.
+Line::new Zera o armazenamento e começa com comprimento zero.
+Line::text Retorna a parte preenchida como UTF-8 ou o texto REPORT FAIL em caso de inconsistência.
+Line::write_str Acrescenta s e atualiza len em sucesso. Devolve erro se faltar espaço.
+Report Contabiliza acertos em ok, falhas em failed e etapas puladas em skipped. ids guarda os primeiros cinco números de falha.
+Report::record Registra step como pulada quando blocked, caso contrário usa success para classificar a etapa. Falhas além das cinco primeiras continuam no total.
+Report::render Gera Line com modo de lote ou total conforme quick. Inclui contagens, versão, elapsed_ms ou N/D e pico peak em bytes.
+Directory path identifica a pasta temporária. active, owned, subdir e moved rastreiam quais recursos a suíte deve remover.
+Directory::child Deriva o caminho de um filho pelo índice acrescentando uma letra ao diretório atual.
+Directory::create Cria pasta temporária e registra em active se a operação teve sucesso.
+Directory::transfer Seleciona o filho por index e delega a leitura ou escrita de data segundo create.
+Directory::transfer_path Valida o terminador de path e o limite de 16 bytes de data antes da operação. Registra a propriedade pelo índice.
+Directory::entries Compara a contagem de entradas com expected.
+Directory::nested Calcula o caminho do arquivo de teste na subpasta.
+Directory::check Executa a verificação de diretório da etapa step. Depende do estado das etapas anteriores.
+Directory::cleanup Remove os itens de teste ainda pertencentes ao contexto e relata erros de limpeza.
+Directory::drop Tenta limpar os recursos ao sair do escopo sem propagar erros.
+FileOps Mantém um TempFile opcional entre etapas da suíte.
+FileOps::check Executa a operação de arquivo da etapa step e devolve sucesso ou o diagnóstico da verificação.
+Record Registro com tag, value e delta usado para conferir layout com struct record de C. A serialização explícita ocupa sete bytes e exclui o preenchimento do layout nativo.
+Block Possui endereço não nulo data e layout de tamanho e alinhamento usados na liberação.
+Block::new Valida size positivo e align, aloca, testa alinhamento e inicializa os bytes com 0xA5.
+Block::aligned Testa se o endereço é múltiplo do alinhamento salvo.
+Block::bytes Empresta uma fatia mutável com o comprimento do layout atual.
+Block::resize Redimensiona para size positivo preservando o alinhamento. Retorna o diagnóstico em caso de falha.
+Block::drop Libera o bloco pelo alocador da suíte com o layout atual.
+Heap Alocador do exemplo de verificação com contador de blocos vivos.
+Heap::alloc Solicita o tamanho de layout com alinhamento mínimo de 16 bytes. Incrementa LIVE em sucesso.
+Heap::dealloc Devolve ptr ao heap e decrementa LIVE.
+Entry Encapsula u32 com alinhamento de 64 bytes para testar a realocação de um vetor.
