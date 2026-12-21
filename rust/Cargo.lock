@@ -16,14 +16,14 @@ checksum = "34fb07aac3b9f547c7af8dc897dfe73c10847b6c71130c364bdd7891d979c816"
 
 [[package]]
 name = "filesystem"
-version = "0.3.0"
+version = "0.4.0-dev"
 dependencies = [
  "ps5-platform",
 ]
 
 [[package]]
 name = "hello-rust"
-version = "0.3.0"
+version = "0.4.0-dev"
 dependencies = [
  "ps5-platform",
  "ps5-sys",
@@ -37,25 +37,25 @@ checksum = "b6d2cec3eae94f9f509c767b45932f1ada8350c4bdb85af2fcab4a3c14807981"
 
 [[package]]
 name = "ps5-platform"
-version = "0.3.0"
+version = "0.4.0-dev"
 dependencies = [
  "ps5-sys",
 ]
 
 [[package]]
 name = "ps5-sys"
-version = "0.3.0"
+version = "0.4.0-dev"
 
 [[package]]
 name = "starter"
-version = "0.3.0"
+version = "0.4.0-dev"
 dependencies = [
  "ps5-platform",
 ]
 
 [[package]]
 name = "suite"
-version = "0.3.0"
+version = "0.4.0-dev"
 dependencies = [
  "arrayvec",
  "byteorder",
@@ -66,7 +66,7 @@ dependencies = [
 
 [[package]]
 name = "threads"
-version = "0.3.0"
+version = "0.4.0-dev"
 dependencies = [
  "ps5-platform",
  "ps5-sys",
@@ -74,7 +74,7 @@ dependencies = [
 
 [[package]]
 name = "timer"
-version = "0.3.0"
+version = "0.4.0-dev"
 dependencies = [
  "ps5-platform",
 ]

@@ -8,6 +8,9 @@ pub mod thread;
 
 use ps5_sys::NotifyRequest;
 
+/// Version of the linked platform crate.
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NotifyError {
     TooLong,

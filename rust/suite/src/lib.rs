@@ -27,6 +27,9 @@ mod batch;
 mod interop;
 mod stress;
 mod ecosystem;
+mod diagnostics;
+
+const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 extern "C" {
     fn suite_quick() -> c_int;
@@ -110,6 +113,7 @@ fn check(step: usize) -> Check {
         27..=41 => batch::check(step),
         42..=56 => interop::check(step),
         57..=60 => stress::check(step),
+        61..=75 => diagnostics::check(step),
         _ => Err("UNKNOWN STEP"),
     }?;
     (LIVE.load(Relaxed) == 0).then_some(()).ok_or("HEAP FAIL FREE")
@@ -135,6 +139,21 @@ const LABELS: &[&str] = &[
     "REALTIME OK", "RESOLUTION OK", "LEAP YEAR OK", "DURATION OK", "DEADLINE OK",
     "ABI LAYOUT OK", "STRUCT OK", "CALLBACK OK", "C STRING OK", "QSORT OK",
     "HEAP STRESS OK", "THREAD STRESS OK", "FILE STRESS OK", "INTEGRATION OK",
+    "VERSION OK",
+    "REPORT LIMIT OK",
+    "REPORT UTF8 OK",
+    "NOTIFY LIMIT OK",
+    "NOTIFY NUL OK",
+    "ALLOC LIMIT OK",
+    "HEAP CLEANUP OK",
+    "SEEK RANGE OK",
+    "SIZE RANGE OK",
+    "SHORT READ OK",
+    "TIME RANGE OK",
+    "ELAPSED OK",
+    "FAILURE IDS OK",
+    "RECOVERY OK",
+    "SUMMARY OK",
 ];
 
 // Keep output independent of the heap, including during allocation failures.
@@ -159,6 +178,44 @@ impl core::fmt::Write for Line {
     }
 }
 
+#[derive(Default)]
+struct Report {
+    ok: usize,
+    failed: usize,
+    skipped: usize,
+    ids: [usize; 5],
+}
+
+impl Report {
+    fn record(&mut self, step: usize, blocked: bool, success: bool) {
+        if blocked {
+            self.skipped += 1;
+        } else if success {
+            self.ok += 1;
+        } else {
+            if let Some(slot) = self.ids.get_mut(self.failed) { *slot = step; }
+            self.failed += 1;
+        }
+    }
+
+    fn render(&self, quick: bool, elapsed_ms: Option<u128>) -> Line {
+        use core::fmt::Write;
+        let mut line = Line::new();
+        let mode = if quick { "LOTE" } else { "TOTAL" };
+        let _ = write!(line, "{} {} | OK {} | FALHAS {} | PULADAS {}",
+            mode, self.ok + self.failed + self.skipped, self.ok, self.failed, self.skipped);
+        if self.failed > 0 {
+            let _ = write!(line, " | IDs");
+            for id in self.ids.iter().take(self.failed) { let _ = write!(line, " {id:02}"); }
+            if self.failed > self.ids.len() { let _ = line.write_str(" ..."); }
+        }
+        let _ = write!(line, " | v{VERSION} | ");
+        if let Some(ms) = elapsed_ms { let _ = write!(line, "{ms}ms"); }
+        else { let _ = line.write_str("N/D"); }
+        line
+    }
+}
+
 fn pause() {
     for _ in 0..8 {
         unsafe { ps5_sys::usleep(500_000) };
@@ -172,12 +229,10 @@ pub extern "C" fn main(_: c_int, _: *mut *mut c_char, _: *mut *mut c_char) -> c_
     let mut directory = directory::Directory::default();
     let mut file_ops = file_ops::FileOps::default();
     let mut passed = [false; LABELS.len() + 1];
-    let mut failed = 0;
-    let mut skipped = 0;
-    let mut first_error = 0;
-    let mut ids = Line::new();
+    let start = ps5_platform::time::Instant::now().ok();
+    let mut report = Report::default();
     let mut unsafe_to_continue = false;
-    for (i, label) in LABELS.iter().enumerate().skip(if quick { 56 } else { 0 }) {
+    for (i, label) in LABELS.iter().enumerate().skip(if quick { 60 } else { 0 }) {
         let step = i + 1;
         let blocked = unsafe_to_continue || match step {
             13..=15 | 18..=21 | 53 => !passed[step - 1],
@@ -202,33 +257,16 @@ pub extern "C" fn main(_: c_int, _: *mut *mut c_char, _: *mut *mut c_char) -> c_
             let _ = write!(retry, "[{:02}/{}] {}", step, LABELS.len(), result.err().unwrap_or("NOTIFY FAIL"));
             raw_notify(retry.text());
         }
-        if blocked {
-            skipped += 1;
-        } else if result.is_err() || !sent {
-            if failed == 0 { first_error = step as c_int; }
-            failed += 1;
-            if failed <= 5 {
-                let _ = write!(ids, " {:02}", step);
-            } else if failed == 6 {
-                let _ = ids.write_str(" ...");
-            }
-        } else {
-            passed[step] = true;
-        }
+        passed[step] = !blocked && result.is_ok() && sent;
+        report.record(step, blocked, passed[step]);
         pause();
     }
-    let ok = passed.iter().filter(|&&v| v).count();
-    let mut summary = Line::new();
-    let mode = if quick { "LOTE" } else { "TOTAL" };
-    let _ = write!(summary, "{} {} | OK {} | FALHAS {} | PULADAS {}",
-        mode, ok + failed + skipped, ok, failed, skipped);
-    if failed != 0 {
-        let _ = write!(summary, " | IDs{}", ids.text());
+    let elapsed = start.and_then(|t| t.elapsed().ok()).map(|d| d.as_millis());
+    let summary = report.render(quick, elapsed);
+    if notify(summary.text()).is_err() && !raw_notify(summary.text()) && report.failed == 0 {
+        return (LABELS.len() + 1) as c_int;
     }
-    if notify(summary.text()).is_err() && !raw_notify(summary.text()) && first_error == 0 {
-        return 61;
-    }
-    first_error
+    report.ids[0] as c_int
 }
 
 #[panic_handler]
