@@ -8,7 +8,10 @@ cargo test --workspace --locked
 cargo check --locked -p ps5-platform --test candidate --no-default-features
 cargo check --locked -p ps5-platform --test candidate --features alloc
 RUSTDOCFLAGS="-D warnings" cargo doc --locked --no-deps -p ps5-platform -p ps5-sys --all-features
-tar czf /out/rust-api.tar.gz -C target/doc .
+for crate in ps5_platform ps5_sys; do
+    test -s "target/doc/$crate/index.html"
+done
+tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -czf /out/rust-api.tar.gz -C target/doc .
 { rustc -Vv; cargo -V; prospero-clang --version; } > /out/toolchain.txt
 cargo tree --locked -p suite -e features > /out/features.txt
 prospero-clang -DABI_ONLY -fsyntax-only /tools/host.c
@@ -202,7 +205,17 @@ EXPECTED
 version=$(awk -F'"' '/^version = / {print $2; exit}' suite/Cargo.toml)
 test -n "$version"
 normalize() {
-    sed -E 's/ \| v[0-9.]+(-dev)? \| [0-9]+ms \| HEAP [0-9]+B$//'
+    # Compare the exact Cargo version, including prerelease identifiers.
+    awk -v marker=" | v$version | " '
+        /^(TOTAL|LOTE) / {
+            pos = index($0, marker)
+            if (!pos || substr($0, pos + length(marker)) !~ /^[0-9]+ms \| HEAP [0-9]+B$/) {
+                print "INVALID SUMMARY: " $0
+                exit 1
+            }
+            $0 = substr($0, 1, pos - 1)
+        }
+        { print }'
 }
 record_run() {
     local summary
@@ -346,7 +359,7 @@ for file in *.elf; do
     test "$loads" -ge 1
 done
 printf '%s\n' "$1" > sdk-revision.txt
-sha256sum *.elf > SHA256SUMS
+sha256sum *.elf rust-api.tar.gz > SHA256SUMS
 
 cd /test
 cd probe

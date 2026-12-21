@@ -28,10 +28,10 @@ try {
     $elfs = @(Get-ChildItem -LiteralPath $out -Filter '*.elf' -File)
     if ($elfs.Count -ne 1 -or $elfs[0].Name -ne 'suite.elf') { throw 'Expected only suite.elf' }
     $checksums = Get-Content -LiteralPath (Join-Path $out 'SHA256SUMS')
-    foreach ($elf in $elfs) {
-        $hash = (Get-FileHash -LiteralPath $elf.FullName -Algorithm SHA256).Hash
-        if ($checksums -notcontains "$hash  $($elf.Name)") {
-            throw "Checksum mismatch for $($elf.Name)"
+    foreach ($name in 'suite.elf','rust-api.tar.gz') {
+        $hash = (Get-FileHash -LiteralPath (Join-Path $out $name) -Algorithm SHA256).Hash
+        if ($checksums -notcontains "$hash  $name") {
+            throw "Checksum mismatch for $name"
         }
     }
     [IO.Directory]::CreateDirectory($ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDir)) | Out-Null

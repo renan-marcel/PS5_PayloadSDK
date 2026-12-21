@@ -1,6 +1,8 @@
 # Uso do PS5_PayloadSDK em projetos Rust
 
-## Rust SDK v0.9.0-dev
+## Rust SDK v1.0.0-rc.1
+
+Esta é uma candidata local. Consulte as [notas de aceitação e migração](releases/v1.0.0-rc.1.md). A validação completa no PS5 está pendente.
 
 ### Estabilidade e API candidata
 
@@ -284,7 +286,7 @@ Há uma pausa programada de quatro segundos entre avisos. A suíte completa tem 
 [133/135] REF DELIVERY OK
 [134/135] REF CONFIG OK
 [135/135] REFERENCE APP OK
-TOTAL 135 | OK 135 | FALHAS 0 | PULADAS 0 | v0.9.0-dev | 540350ms | HEAP 65536B
+TOTAL 135 | OK 135 | FALHAS 0 | PULADAS 0 | v1.0.0-rc.1 | 540350ms | HEAP 65536B
 ```
 
 ### Resumo final

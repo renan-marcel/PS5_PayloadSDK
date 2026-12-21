@@ -34,6 +34,8 @@ O usuário confirmou 75/75 no PS5 com a v0.4.0-dev (4edd0a0), incluindo a integr
 
 ## Desenvolvimento e próximas versões
 
+A v0.9.0-dev passou em 100 execuções completas no Docker com pico de 65.536 bytes de alocações Rust. A [v1.0.0-rc.1](releases/v1.0.0-rc.1.md) está em validação local. A última confirmação em hardware cobre até a etapa 90. A execução completa da candidata cobre também as etapas 91–135.
+
 O usuário confirmou 76–90 no PS5 no modo rápido da v0.5.0-dev (6f73121). A v0.6.0-dev passou em 15 testes unitários e nas 105 etapas no Docker. A v0.7.0-dev passou nas 120 etapas no Docker. O modelo externo compilou com e sem alloc. A v0.8.0-dev passou nas 135 etapas em dez execuções completas no Docker e nos 17 testes unitários do workspace. Faltam as confirmações dos lotes 91–105, 106–120 e 121–135 no PS5.
 
 Os lotes de 15 são uma proposta para os testes de funcionalidade. A partir da v0.9.0, o foco passa a ser repetir a suíte em condições diferentes e estabilizar as interfaces.
