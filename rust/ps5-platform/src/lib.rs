@@ -1,9 +1,10 @@
-//! Safe notification API for applications linked with PS5_PayloadSDK.
+//! Safe interfaces for no_std applications linked with PS5_PayloadSDK.
 #![no_std]
 
 pub mod heap;
 pub mod fs;
 pub mod time;
+pub mod thread;
 
 use ps5_sys::NotifyRequest;
 

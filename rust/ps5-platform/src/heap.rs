@@ -5,6 +5,25 @@ pub use ps5_sys::HeapStats;
 /// Install once with #[global_allocator] in the application.
 pub struct Ps5Heap;
 
+/// Allocate a zero-filled buffer with the application's global allocator.
+/// Install Ps5Heap in the application to use the SDK's direct memory.
+#[cfg(any(feature = "alloc", test))]
+pub fn try_buffer(len: usize) -> Result<alloc::vec::Vec<u8>, alloc::collections::TryReserveError> {
+    let mut data = alloc::vec::Vec::new();
+    data.try_reserve_exact(len)?;
+    data.resize(len, 0);
+    Ok(data)
+}
+
+#[cfg(any(feature = "alloc", test))]
+extern crate alloc;
+
+#[test]
+fn fallible_buffer() {
+    assert_eq!(try_buffer(4).unwrap(), [0; 4]);
+    assert!(try_buffer(usize::MAX).is_err());
+}
+
 // The SDK provides locked arenas and accepts cross-thread frees. The default
 // realloc allocates and copies, preserving the original alignment on growth.
 unsafe impl GlobalAlloc for Ps5Heap {

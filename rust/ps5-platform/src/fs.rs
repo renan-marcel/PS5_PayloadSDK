@@ -8,6 +8,7 @@ pub enum Error {
     Write,
     Seek,
     Read,
+    UnexpectedEof,
     Close,
 }
 
@@ -72,6 +73,16 @@ impl TempFile {
         usize::try_from(n).map_err(|_| Error::Read)
     }
 
+    /// Fill the complete slice, including when the OS returns partial reads.
+    pub fn read_exact(&mut self, mut buf: &mut [u8]) -> Result<(), Error> {
+        while !buf.is_empty() {
+            let n = self.read(buf)?;
+            if n == 0 { return Err(Error::UnexpectedEof); }
+            buf = &mut buf[n..];
+        }
+        Ok(())
+    }
+
     pub fn close(self) -> Result<(), Error> {
         let fd = self.0;
         core::mem::forget(self); // Never retry close on a potentially reused descriptor.
@@ -118,6 +129,11 @@ mod tests {
         assert_eq!(file.read(&mut buf), Ok(1));
         assert_eq!(buf[0], b'B');
         assert_eq!(file.read(&mut buf), Ok(0));
+        assert_eq!(file.read_exact(&mut []), Ok(()));
+        assert_eq!(file.read_exact(&mut buf), Err(Error::UnexpectedEof));
+        file.rewind().unwrap();
+        file.read_exact(&mut buf).unwrap();
+        assert_eq!(buf, *b"A\0");
         file.close().unwrap();
     }
 }
