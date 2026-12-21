@@ -56,96 +56,111 @@ cargo build --release --locked -p suite
 clang -pthread -DSUITE -I/tree/platform/include /tools/host.c probe/main.c suite/directory.c suite/sync.c suite/interop.c \
     target/release/libsuite.a -Wl,--wrap=usleep,--wrap=pthread_create,--wrap=ftruncate,--wrap=mkstemp -o suite-host
 cat > expected.txt <<'EXPECTED'
-[01/75] SUM OK
-[02/75] BUFFER OK
-[03/75] HEAP OK
-[04/75] PS5-SYS OK
-[05/75] PS5-PLATFORM OK
-[06/75] APP OK
-[07/75] APP HEAP OK
-[08/75] FILESYSTEM OK
-[09/75] THREADS OK
-[10/75] TIMER OK
-[11/75] CHANNEL OK
-[12/75] DIRECTORY OK
-[13/75] FILES OK
-[14/75] LIST OK
-[15/75] RENAME OK
-[16/75] CLEANUP OK
-[17/75] SEEK OK
-[18/75] OVERWRITE OK
-[19/75] APPEND OK
-[20/75] TRUNCATE OK
-[21/75] EOF OK
-[22/75] ALIGN OK
-[23/75] REALLOC OK
-[24/75] FRAGMENT OK
-[25/75] CROSS FREE OK
-[26/75] HEAP STATS OK
-[27/75] UTF8 OK
-[28/75] INVALID UTF8 OK
-[29/75] UTF16 OK
-[30/75] PARSE OK
-[31/75] FORMAT OK
-[32/75] MUTEX OK
-[33/75] TRYLOCK OK
-[34/75] SEM COUNT OK
-[35/75] SEM POST OK
-[36/75] SEM THREAD OK
-[37/75] F32 OK
-[38/75] F64 OK
-[39/75] IEEE OK
-[40/75] CONVERT OK
-[41/75] DOT PRODUCT OK
-[42/75] ENDIAN OK
-[43/75] PACK OK
-[44/75] UNPACK OK
-[45/75] BOUNDS OK
-[46/75] BINARY FILE OK
-[47/75] REALTIME OK
-[48/75] RESOLUTION OK
-[49/75] LEAP YEAR OK
-[50/75] DURATION OK
-[51/75] DEADLINE OK
-[52/75] ABI LAYOUT OK
-[53/75] STRUCT OK
-[54/75] CALLBACK OK
-[55/75] C STRING OK
-[56/75] QSORT OK
-[57/75] HEAP STRESS OK
-[58/75] THREAD STRESS OK
-[59/75] FILE STRESS OK
-[60/75] INTEGRATION OK
-[61/75] VERSION OK
-[62/75] REPORT LIMIT OK
-[63/75] REPORT UTF8 OK
-[64/75] NOTIFY LIMIT OK
-[65/75] NOTIFY NUL OK
-[66/75] ALLOC LIMIT OK
-[67/75] HEAP CLEANUP OK
-[68/75] SEEK RANGE OK
-[69/75] SIZE RANGE OK
-[70/75] SHORT READ OK
-[71/75] TIME RANGE OK
-[72/75] ELAPSED OK
-[73/75] FAILURE IDS OK
-[74/75] RECOVERY OK
-[75/75] SUMMARY OK
-TOTAL 75 | OK 75 | FALHAS 0 | PULADAS 0
+[01/90] SUM OK
+[02/90] BUFFER OK
+[03/90] HEAP OK
+[04/90] PS5-SYS OK
+[05/90] PS5-PLATFORM OK
+[06/90] APP OK
+[07/90] APP HEAP OK
+[08/90] FILESYSTEM OK
+[09/90] THREADS OK
+[10/90] TIMER OK
+[11/90] CHANNEL OK
+[12/90] DIRECTORY OK
+[13/90] FILES OK
+[14/90] LIST OK
+[15/90] RENAME OK
+[16/90] CLEANUP OK
+[17/90] SEEK OK
+[18/90] OVERWRITE OK
+[19/90] APPEND OK
+[20/90] TRUNCATE OK
+[21/90] EOF OK
+[22/90] ALIGN OK
+[23/90] REALLOC OK
+[24/90] FRAGMENT OK
+[25/90] CROSS FREE OK
+[26/90] HEAP STATS OK
+[27/90] UTF8 OK
+[28/90] INVALID UTF8 OK
+[29/90] UTF16 OK
+[30/90] PARSE OK
+[31/90] FORMAT OK
+[32/90] MUTEX OK
+[33/90] TRYLOCK OK
+[34/90] SEM COUNT OK
+[35/90] SEM POST OK
+[36/90] SEM THREAD OK
+[37/90] F32 OK
+[38/90] F64 OK
+[39/90] IEEE OK
+[40/90] CONVERT OK
+[41/90] DOT PRODUCT OK
+[42/90] ENDIAN OK
+[43/90] PACK OK
+[44/90] UNPACK OK
+[45/90] BOUNDS OK
+[46/90] BINARY FILE OK
+[47/90] REALTIME OK
+[48/90] RESOLUTION OK
+[49/90] LEAP YEAR OK
+[50/90] DURATION OK
+[51/90] DEADLINE OK
+[52/90] ABI LAYOUT OK
+[53/90] STRUCT OK
+[54/90] CALLBACK OK
+[55/90] C STRING OK
+[56/90] QSORT OK
+[57/90] HEAP STRESS OK
+[58/90] THREAD STRESS OK
+[59/90] FILE STRESS OK
+[60/90] INTEGRATION OK
+[61/90] VERSION OK
+[62/90] REPORT LIMIT OK
+[63/90] REPORT UTF8 OK
+[64/90] NOTIFY LIMIT OK
+[65/90] NOTIFY NUL OK
+[66/90] ALLOC LIMIT OK
+[67/90] HEAP CLEANUP OK
+[68/90] SEEK RANGE OK
+[69/90] SIZE RANGE OK
+[70/90] SHORT READ OK
+[71/90] TIME RANGE OK
+[72/90] ELAPSED OK
+[73/90] FAILURE IDS OK
+[74/90] RECOVERY OK
+[75/90] SUMMARY OK
+[76/90] PATH COMPONENT OK
+[77/90] PATH BYTES OK
+[78/90] PRIVATE DIR OK
+[79/90] MISSING FILE OK
+[80/90] EXCLUSIVE OK
+[81/90] SUBDIR OK
+[82/90] MOVE OK
+[83/90] TREE CLEANUP OK
+[84/90] CURSOR OK
+[85/90] EMPTY COPY OK
+[86/90] BLOCK COPY OK
+[87/90] PARTIAL COPY OK
+[88/90] COPY OFFSET OK
+[89/90] COPY LIMIT OK
+[90/90] COPY INTEGRITY OK
+TOTAL 90 | OK 90 | FALHAS 0 | PULADAS 0
 EXPECTED
 normalize() {
-    sed -E 's/ \| v0\.4\.0-dev \| [0-9]+ms$//'
+    sed -E 's/ \| v0\.5\.0-dev \| [0-9]+ms$//'
 }
 timeout 15 ./suite-host | tee /out/notifications.txt
 normalize < /out/notifications.txt | diff -u expected.txt -
 QUICK=1 timeout 15 ./suite-host > /out/quick.txt
-{ sed -n '61,75p' expected.txt; echo 'LOTE 15 | OK 15 | FALHAS 0 | PULADAS 0'; } | diff -u - <(normalize < /out/quick.txt)
+{ sed -n '76,90p' expected.txt; echo 'LOTE 15 | OK 15 | FALHAS 0 | PULADAS 0'; } | diff -u - <(normalize < /out/quick.txt)
 
 check_failure() {
     local step=$1 failure=$2 message=$3 skip=${4:-0} status=0
-    local mode=TOTAL total=75 output="/out/fail-$step.txt"
+    local mode=TOTAL total=90 output="/out/fail-$step.txt"
     local -a opts=()
-    if ((step >= 61)); then
+    if ((step >= 76)); then
         mode=LOTE
         total=15
         opts=(QUICK=1)
@@ -153,11 +168,11 @@ check_failure() {
     env "${opts[@]}" "$failure" timeout 15 ./suite-host > "$output" || status=$?
     test "$status" = "$step"
     {
-        for ((i=76-total; i<=75; i++)); do
+        for ((i=91-total; i<=90; i++)); do
             if ((i == step)); then
-                printf '[%02d/75] %s\n' "$i" "$message"
+                printf '[%02d/90] %s\n' "$i" "$message"
             elif ((i > step && i <= step + skip)); then
-                printf '[%02d/75] PULADA\n' "$i"
+                printf '[%02d/90] PULADA\n' "$i"
             else
                 sed -n "${i}p" expected.txt
             fi
@@ -165,11 +180,13 @@ check_failure() {
         printf '%s %d | OK %d | FALHAS 1 | PULADAS %d | IDs %02d\n' "$mode" "$total" "$((total-1-skip))" "$skip" "$step"
     } | diff -u - <(normalize < "$output")
 }
+check_failure 81 FAIL_SUBDIR=1 'SUBDIR FAIL CREATE' 1
+check_failure 87 FAIL_COPY=1 'COPY FAIL CREATE'
 check_failure 61 FAIL_VERSION=1 'NOTIFY FAIL'
 check_failure 67 FAIL_CLEANUP=1 'HEAP CLEANUP FAIL ALLOC'
 status=0
 QUICK=1 FAIL_SUMMARY=1 timeout 15 ./suite-host > /out/no-summary.txt || status=$?
-test "$status" = 76
+test "$status" = 91
 test "$(wc -l < /out/no-summary.txt)" = 15
 check_failure 57 FAIL_FRAGMENT=1 'FRAGMENT FAIL SLOTS'
 check_failure 58 FAIL_WORKER=1 'STRESS FAIL CREATE'
@@ -188,8 +205,8 @@ check_failure 4 FAIL_NOTIFY=1 'NOTIFY FAIL'
 status=0
 FAIL_LIST=1 FAIL_RESIZE=1 FAIL_LAYOUT=1 timeout 15 ./suite-host > /out/multiple.txt || status=$?
 test "$status" = 14
-test "$(wc -l < /out/multiple.txt)" = 76
-test "$(tail -n 1 /out/multiple.txt | normalize)" = 'TOTAL 75 | OK 69 | FALHAS 3 | PULADAS 3 | IDs 14 20 52'
+test "$(wc -l < /out/multiple.txt)" = 91
+test "$(tail -n 1 /out/multiple.txt | normalize)" = 'TOTAL 90 | OK 84 | FALHAS 3 | PULADAS 3 | IDs 14 20 52'
 test "$(cat /user/temp/rust-sdk-existing)" = preserve
 test "$(find /user/temp -mindepth 1 | wc -l)" = 1
 

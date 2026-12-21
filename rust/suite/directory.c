@@ -3,6 +3,7 @@
 #include <fcntl.h>
 #include <string.h>
 #include <unistd.h>
+#include <sys/stat.h>
 #ifdef __linux__
 #include <stdlib.h>
 int suite_quick(void) { return getenv("QUICK") != NULL; }
@@ -18,6 +19,20 @@ int suite_quick(void) { return QUICK; }
 int suite_open(const char *path, int create) {
     if (create) return open(path, O_WRONLY | O_CREAT | O_EXCL, 0600);
     return open(path, O_RDONLY | O_NOFOLLOW);
+}
+
+int suite_expect_open_error(const char *path, int create) {
+    int fd = suite_open(path, create);
+    if (fd < 0) return errno == (create ? EEXIST : ENOENT);
+    close(fd);
+    return 0;
+}
+
+int suite_mkdir(const char *path) {
+#ifdef __linux__
+    if (getenv("FAIL_SUBDIR")) return -1;
+#endif
+    return mkdir(path, 0700);
 }
 
 int suite_entries(const char *path) {

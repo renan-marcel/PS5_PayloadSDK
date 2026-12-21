@@ -28,6 +28,7 @@ mod interop;
 mod stress;
 mod ecosystem;
 mod diagnostics;
+mod storage;
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -114,6 +115,7 @@ fn check(step: usize) -> Check {
         42..=56 => interop::check(step),
         57..=60 => stress::check(step),
         61..=75 => diagnostics::check(step),
+        76..=77 | 84..=90 => storage::check(step),
         _ => Err("UNKNOWN STEP"),
     }?;
     (LIVE.load(Relaxed) == 0).then_some(()).ok_or("HEAP FAIL FREE")
@@ -154,6 +156,21 @@ const LABELS: &[&str] = &[
     "FAILURE IDS OK",
     "RECOVERY OK",
     "SUMMARY OK",
+    "PATH COMPONENT OK",
+    "PATH BYTES OK",
+    "PRIVATE DIR OK",
+    "MISSING FILE OK",
+    "EXCLUSIVE OK",
+    "SUBDIR OK",
+    "MOVE OK",
+    "TREE CLEANUP OK",
+    "CURSOR OK",
+    "EMPTY COPY OK",
+    "BLOCK COPY OK",
+    "PARTIAL COPY OK",
+    "COPY OFFSET OK",
+    "COPY LIMIT OK",
+    "COPY INTEGRITY OK",
 ];
 
 // Keep output independent of the heap, including during allocation failures.
@@ -227,21 +244,24 @@ pub extern "C" fn main(_: c_int, _: *mut *mut c_char, _: *mut *mut c_char) -> c_
     use core::fmt::Write;
     let quick = unsafe { suite_quick() } != 0;
     let mut directory = directory::Directory::default();
+    let mut tree = directory::Directory::default();
     let mut file_ops = file_ops::FileOps::default();
     let mut passed = [false; LABELS.len() + 1];
     let start = ps5_platform::time::Instant::now().ok();
     let mut report = Report::default();
     let mut unsafe_to_continue = false;
-    for (i, label) in LABELS.iter().enumerate().skip(if quick { 60 } else { 0 }) {
+    for (i, label) in LABELS.iter().enumerate().skip(if quick { 75 } else { 0 }) {
         let step = i + 1;
         let blocked = unsafe_to_continue || match step {
-            13..=15 | 18..=21 | 53 => !passed[step - 1],
+            13..=15 | 18..=21 | 53 | 79..=82 => !passed[step - 1],
+            83 => false, // Cleanup is safe even if creation or its notification failed.
             16 => !passed[12], // Still clean up after a failed write, list or rename.
             _ => false,
         };
         let result = match step {
             _ if blocked => Err("PULADA"),
             12..=16 => directory.check(step),
+            78..=83 => tree.check(step),
             17..=21 => file_ops.check(step),
             _ => check(step),
         };
