@@ -1,3 +1,4 @@
+import reference from './reference.mjs'
 import { readFileSync, writeFileSync, copyFileSync, existsSync, mkdirSync, statSync, readdirSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -51,6 +52,8 @@ const pages = [
   ['Rust','testes','Suíte de 135 testes','Docs/Rust.md',tests],
   ['Rust','roadmap','Roadmap','Docs/Roadmap.md'],
   ['Rust','historico','Histórico de testes','Docs/Rust.md',historical],
+  ['Referência','referencia','Referência do SDK','Docs/Referencia.md'],
+  ...reference,
   ['Plataforma','arquitetura','Arquitetura do SDK','BASE_CONHECIMENTO.md'],
   ['Plataforma','c-build','Build do SDK C','README.md',sdk],
   ['Plataforma','biblioteca','Biblioteca de plataforma','platform/README.md'],
@@ -99,6 +102,7 @@ const expected = read('docker/rust-test/build.sh')
 for (const [line] of labels) if (!expected.includes('\n'+line+'\n')) throw Error(line)
 const fence = md.renderer.rules.fence
 md.renderer.rules.fence = (tokens,i,o,e,r) => {
+  if(e.page.id.startsWith('api-')) return '<pre class="signature"><code>'+esc(tokens[i].content.trimEnd())+'</code></pre>'
   if (tokens[i].content.startsWith('[01/135]')) {
     return '<div class="cases"><label>Localizar etapa<input id="filter" type="search" placeholder="Número ou nome do teste"></label><output aria-live="polite">135 etapas</output><ol>'+
       labels.map(([line,n,name])=>`<li id="etapa-${Number(n)}"><b>${n}</b> ${esc(name)} <span>OK</span></li>`).join('')+
@@ -120,7 +124,8 @@ for (const [i,p] of pages.entries()) {
       toc.push({id,title})
       item={title,url:p.id+'.html#'+id,group:p.title,body:''}
       search.push(item)
-    } else if(t.type==='inline') item.body+=' '+t.content
+    } else if(t.type==='fence'&&p.id.startsWith('api-')) item.body+=' '+t.content
+    else if(t.type==='inline') item.body+=' '+t.content
   }
   const article = md.renderer.render(tokens,md.options,{page:p})
     .replaceAll('<table>','<div class="scroll"><table>').replaceAll('</table>','</table></div>')

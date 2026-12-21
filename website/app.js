@@ -64,7 +64,7 @@ document.addEventListener('keydown',e=>{
   }
   if(e.key==='Escape') toggleMenu(false)
 })
-for(const pre of document.querySelectorAll('pre')) {
+for(const pre of document.querySelectorAll('pre:not(.signature)')) {
   const button=document.createElement('button')
   button.className='copy'
   button.textContent='Copiar'
