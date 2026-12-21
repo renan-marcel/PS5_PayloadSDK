@@ -1,0 +1,8 @@
+**
+!rust/
+!rust/**
+rust/**/target/
+!docker/
+!docker/rust-test/
+!docker/rust-test/*.sh
+!docker/rust-test/*.c

@@ -8,4 +8,6 @@
 nid_db.xml
 aerolib.csv
 .gdb_history
+/rust/**/target/
+/artifacts/rust/
 

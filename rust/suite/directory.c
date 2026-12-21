@@ -1,0 +1,45 @@
+#include <dirent.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <string.h>
+#include <unistd.h>
+#ifdef __linux__
+#include <stdlib.h>
+int suite_quick(void) { return getenv("QUICK") != NULL; }
+#define ps5_opendir opendir
+#define ps5_readdir readdir
+#define ps5_closedir closedir
+#else
+#include <ps5platform/libc.h>
+int suite_quick(void) { return QUICK; }
+#endif
+
+// Keep platform-specific flags and dirent layouts in the SDK's C headers.
+int suite_open(const char *path, int create) {
+    if (create) return open(path, O_WRONLY | O_CREAT | O_EXCL, 0600);
+    return open(path, O_RDONLY | O_NOFOLLOW);
+}
+
+int suite_entries(const char *path) {
+#ifdef __linux__
+    if (getenv("FAIL_LIST")) return -1;
+#endif
+    DIR *dir = ps5_opendir(path);
+    if (!dir) return -1;
+    int mask = 0;
+    for (;;) {
+        errno = 0;
+        struct dirent *entry = ps5_readdir(dir);
+        if (!entry) {
+            if (errno) mask = -1;
+            break;
+        }
+        const char *name = entry->d_name;
+        if (!strcmp(name, ".") || !strcmp(name, "..")) continue;
+        if (!strcmp(name, "a")) mask |= 1;
+        else if (!strcmp(name, "b")) mask |= 2;
+        else if (!strcmp(name, "c")) mask |= 4;
+        else mask |= 8;
+    }
+    return ps5_closedir(dir) == 0 ? mask : -1;
+}

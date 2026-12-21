@@ -1,0 +1,15 @@
+name: Rust SDK
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test Rust workspace and cross-compile examples
+        shell: pwsh
+        run: ./docker/rust-test/test.ps1

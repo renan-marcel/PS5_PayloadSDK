@@ -1,0 +1,8 @@
+[workspace]
+resolver = "2"
+members = ["ps5-sys", "ps5-platform", "hello-rust", "starter", "filesystem", "threads", "timer", "suite"]
+exclude = ["probe"]
+
+[profile.release]
+panic = "abort"
+lto = true

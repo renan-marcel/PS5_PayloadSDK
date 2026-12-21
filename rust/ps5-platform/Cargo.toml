@@ -1,0 +1,8 @@
+[package]
+name = "ps5-platform"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+ps5-sys = { path = "../ps5-sys" }

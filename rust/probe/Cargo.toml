@@ -1,0 +1,20 @@
+[package]
+name = "rust_probe"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+crate-type = ["staticlib"]
+
+[dependencies]
+ps5-sys = { path = "../ps5-sys", optional = true }
+ps5-platform = { path = "../ps5-platform", optional = true }
+
+[features]
+heap = ["dep:ps5-sys"]
+sys = ["heap"]
+platform = ["sys", "dep:ps5-platform"]
+
+[profile.release]
+panic = "abort"
+lto = false
