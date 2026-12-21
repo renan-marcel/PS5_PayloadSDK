@@ -1,0 +1,43 @@
+name: Rust SDK
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test Rust workspace and cross-compile examples
+        shell: pwsh
+        run: ./docker/rust-test/test.ps1
+      - name: Archive Rust API documentation
+        if: github.ref == 'refs/tags/v0.3.0' && github.event_name == 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: rust-api
+          path: artifacts/rust/*/rust-api.tar.gz
+          if-no-files-found: error
+  publish:
+    if: github.ref == 'refs/tags/v0.3.0' && github.event_name == 'push'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: rust-api
+          path: docs-build
+      - name: Publish Rust SDK v0.3.0
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          api=$(find docs-build -name rust-api.tar.gz -type f)
+          test -f "$api"
+          gh release create v0.3.0 "$api" --verify-tag --title "Rust SDK v0.3.0" --notes-file Docs/releases/v0.3.0.md
