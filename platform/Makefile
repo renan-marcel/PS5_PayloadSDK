@@ -55,7 +55,8 @@ HOST_HEAP_OBJ := build/host/dlmalloc/mspace.o
 
 all: build/ps5/libps5platform.a
 
-build/ps5/%.o: src/%.c $(HEADERS)
+# GNU Make 3.81 can match regex/*.o here before trying the regex rule.
+$(OBJS): build/ps5/%.o: src/%.c $(HEADERS)
 	@mkdir -p build/ps5
 	$(CC) $(CFLAGS) -c $< -o $@
 
