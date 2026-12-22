@@ -1,0 +1,1 @@
+option('archive', type: 'string', description: 'Absolute path to the Rust static library')

@@ -3,6 +3,7 @@ set -euo pipefail
 mkdir /tree /out
 tar xf /tmp/sdk.tar -C /tree
 bash /tree/platform/tools/setup-sdk.sh /opt/sdk "$1"
+PLATFORM_INCLUDE=/tree/platform/include bash /test/samples/build.sh
 export CARGO_NET_OFFLINE=true
 cargo test --workspace --locked
 cargo check --locked -p ps5-platform --test candidate --no-default-features

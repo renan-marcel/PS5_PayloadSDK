@@ -1,0 +1,146 @@
+[workspace]
+resolver = "2"
+
+[package]
+name = "ps5-samples"
+version = "0.1.0"
+edition = "2021"
+publish = false
+autoexamples = false
+
+[dependencies]
+ps5-platform = { path = "../ps5-platform" }
+
+[profile.dev]
+panic = "abort"
+
+[profile.release]
+panic = "abort"
+lto = true
+opt-level = "s"
+codegen-units = 1
+
+[[example]]
+name = "arbitrary_syscall"
+path = "arbitrary_syscall/main.rs"
+crate-type = ["staticlib"]
+
+[[example]]
+name = "browser"
+path = "browser/main.rs"
+crate-type = ["staticlib"]
+
+[[example]]
+name = "hello_argv"
+path = "hello_argv/main.rs"
+crate-type = ["staticlib"]
+
+[[example]]
+name = "hello_cmake"
+path = "hello_cmake/main.rs"
+crate-type = ["staticlib"]
+
+[[example]]
+name = "hello_cxx"
+path = "hello_cxx/main.rs"
+crate-type = ["staticlib"]
+
+[[example]]
+name = "hello_cxx23"
+path = "hello_cxx23/main.rs"
+crate-type = ["staticlib"]
+
+[[example]]
+name = "hello_dlfcn"
+path = "hello_dlfcn/main.rs"
+crate-type = ["staticlib"]
+
+[[example]]
+name = "hello_kenv"
+path = "hello_kenv/main.rs"
+crate-type = ["staticlib"]
+
+[[example]]
+name = "hello_meson"
+path = "hello_meson/main.rs"
+crate-type = ["staticlib"]
+
+[[example]]
+name = "hello_so"
+path = "hello_so/main.rs"
+crate-type = ["staticlib"]
+
+[[example]]
+name = "hello_sprx"
+path = "hello_sprx/main.rs"
+crate-type = ["staticlib"]
+
+[[example]]
+name = "hello_stdio"
+path = "hello_stdio/main.rs"
+crate-type = ["staticlib"]
+
+[[example]]
+name = "hello_world"
+path = "hello_world/main.rs"
+crate-type = ["staticlib"]
+
+[[example]]
+name = "http2_get"
+path = "http2_get/main.rs"
+crate-type = ["staticlib"]
+
+[[example]]
+name = "hwinfo"
+path = "hwinfo/main.rs"
+crate-type = ["staticlib"]
+
+[[example]]
+name = "install_app"
+path = "install_app/main.rs"
+crate-type = ["staticlib"]
+
+[[example]]
+name = "list_files"
+path = "list_files/main.rs"
+crate-type = ["staticlib"]
+
+[[example]]
+name = "microphone_stream"
+path = "microphone_stream/main.rs"
+crate-type = ["staticlib"]
+
+[[example]]
+name = "mntinfo"
+path = "mntinfo/main.rs"
+crate-type = ["staticlib"]
+
+[[example]]
+name = "notify"
+path = "notify/main.rs"
+crate-type = ["staticlib"]
+
+[[example]]
+name = "notify_debug"
+path = "notify_debug/main.rs"
+crate-type = ["staticlib"]
+
+[[example]]
+name = "ps"
+path = "ps/main.rs"
+crate-type = ["staticlib"]
+
+[[example]]
+name = "relocatable_linking"
+path = "relocatable_linking/main.rs"
+crate-type = ["staticlib"]
+
+[[example]]
+name = "test_privileges"
+path = "test_privileges/main.rs"
+crate-type = ["staticlib"]
+
+[[example]]
+name = "hello_cmake_cpp"
+path = "hello_cmake/cpp.rs"
+crate-type = ["staticlib"]
