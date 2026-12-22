@@ -2,6 +2,12 @@
 
 Esta pasta acompanha os 24 diretórios de [samples](../../samples). O projeto Cargo é independente da suíte e usa as crates locais `ps5-platform` e `ps5-sys`. As aplicações para o console usam `no_std`, recebem argumentos do CRT e devolvem um código de saída.
 
+## Validação no PS5
+
+Renan confirmou que os **25 executáveis funcionaram no PS5**, incluindo os seis exemplos adaptados no escopo descrito abaixo. O conjunto corresponde aos [fontes dos exemplos em 8f58cae](https://github.com/renan-marcel/PS5_PayloadSDK/tree/8f58cae/rust/samples). O firmware e os registros individuais de execução não foram informados.
+
+Esta validação manual é independente das 135 etapas da suíte. Os testes no Docker usam serviços simulados. Ao repetir os testes no console, registre o firmware, o nome do ELF, o resultado observado e o hash do arquivo em `SHA256SUMS`.
+
 ## Compilar no Windows
 
 Com Docker Desktop em execução, abra o PowerShell na raiz do repositório e execute
@@ -27,7 +33,8 @@ Comece por [hello_world](hello_world/main.rs). A notificação esperada é **Hel
 | [notify](notify/main.rs) | Envia um toast JSON com ícone predefinido e mensagem. Omite o atalho de configuração do exemplo nativo. |
 | [hello_cxx](hello_cxx/main.rs) | Ordena cinco inteiros em uma thread e trata o erro 42 com Result. |
 | [hello_cxx23](hello_cxx23/main.rs) | Usa iteradores e trata o erro 1337. Os dois exemplos usam arrays e aguardam a thread com join. |
-| [hello_cmake](hello_cmake/CMakeLists.txt) | O ELF principal mostra o PID. O segundo, `hello_cmake_cpp.elf`, reutiliza o trabalho da thread de hello_cxx. |
+| [hello_cmake](hello_cmake/main.rs) | Mostra o PID. O [projeto CMake](hello_cmake/CMakeLists.txt) gera dois executáveis. |
+| [hello_cmake_cpp](hello_cmake/cpp.rs) | Reutiliza a tarefa de ordenação e tratamento de erro de hello_cxx. |
 | [hello_meson](hello_meson/meson.build) | Imprime a saudação da versão Meson. |
 | [hello_sprx](hello_sprx/main.rs) | Obtém 64 bytes de libSceRandom e os exibe em quatro linhas. |
 | [hello_dlfcn](hello_dlfcn/main.rs) | Abre libSceRandom dinamicamente, consulta a função de números aleatórios, fecha o módulo e confere os símbolos do próprio programa. |

@@ -85,6 +85,8 @@ article li+li{margin-top:.5rem}
 article ul,article ol{padding-left:1.45em}
 article a:hover{text-decoration:underline}
 .scroll{overflow:auto;border:1px solid var(--rule);border-radius:10px}
+tr[id^="elf-"]{scroll-margin-top:100px}
+tr[id^="elf-"]:target td{background:#e1efff}
 table{width:100%;border-collapse:collapse;font-size:.91rem;line-height:1.55;text-align:left;min-width:420px;overflow-wrap:normal}
 td,th{padding:12px 14px;vertical-align:top;border-bottom:1px solid var(--rule)}
 th{background:var(--pale);color:var(--ink)}
