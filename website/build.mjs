@@ -49,6 +49,7 @@ const pages = [
   ['Introdução','inicio','Primeiros passos','Docs/Inicio.md'],
   ['Introdução','plataforma','SDK C e C++','Docs/Plataforma.md'],
   ['Rust','rust','Projetos em Rust','Docs/Rust.md',guide],
+  ['Rust','exemplos','25 exemplos Rust','rust/samples/README.md'],
   ['Rust','testes','Suíte de 135 testes','Docs/Rust.md',tests],
   ['Rust','roadmap','Roadmap','Docs/Roadmap.md'],
   ['Rust','historico','Histórico de testes','Docs/Rust.md',historical],
@@ -69,6 +70,11 @@ const pages = [
 ].map(([group,id,title,file,content])=>({group,id,title,file,
   en:['c-build','biblioteca','medicoes','audio','microfone','upstream'].includes(id),
   content:content ?? read(file).replace(/^# .*\n/,'')}))
+const examples = pages.find(p=>p.id==='exemplos')
+const names = [...examples.content.matchAll(/^\| \[(\w+)\]\(/gm)].map(m=>m[1])
+const targets = [...read('rust/samples/Cargo.toml').matchAll(/^\[\[example\]\]\nname = "(\w+)"/gm)].map(m=>m[1])
+if(names.length!==25 || new Set(names).size!==names.length ||
+   names.sort().join()!==targets.sort().join()) throw Error('Revise o catálogo de exemplos Rust')
 const api = [
   ['ps5-platform','api/ps5_platform/index.html'], ['ps5-sys','api/ps5_sys/index.html']
 ]
@@ -116,6 +122,12 @@ for (const [i,p] of pages.entries()) {
   let item = {title:p.title,url:p.id+'.html',group:p.group,body:''}
   search.push(item)
   for (const [j,t] of tokens.entries()) {
+    if (p===examples && t.type==='tr_open' && tokens[j+1].type==='td_open') {
+      const name=tokens[j+2].children.find(c=>c.type==='text')?.content
+      if(!names.includes(name)) throw Error('Exemplo desconhecido: '+name)
+      t.attrSet('id','elf-'+name)
+      search.push({title:name+'.elf',url:'exemplos.html#elf-'+name,group:p.title,body:''})
+    }
     if (t.type==='heading_open') {
       const title=tokens[j+1].content.replaceAll('`','')
       let id=slug(title)
