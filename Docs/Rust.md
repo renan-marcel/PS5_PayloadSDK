@@ -1,10 +1,10 @@
 # Uso do PS5_PayloadSDK em projetos Rust
 
-## Rust SDK v1.0.0
+## Rust SDK v1.1.0
 
 Os [exemplos Rust](../rust/samples/README.md) acompanham as 24 pastas de exemplos nativos. O comando `.\rust\samples\build.ps1` gera os executáveis em uma pasta separada da suíte. Comece por `hello_world.elf` para verificar as notificações.
 
-Consulte as [notas da versão estável](releases/v1.0.0.md) para instalação, migração e compatibilidade. O usuário confirmou que as 135 etapas da v1.0.0-rc.1 passaram no PS5.
+Consulte as [notas da versão estável](releases/v1.1.0.md) para instalação, migração e compatibilidade. O usuário confirmou que as 135 etapas da v1.0.0-rc.1 passaram no PS5.
 
 ### Estabilidade e API pública
 
@@ -133,7 +133,7 @@ O Docker aprovou os dois modos e simulou falhas de notificação, alocação e e
 
 Para começar, use um clone Git do fork com Git, PowerShell e Docker Compose para Linux x86-64. Execute `.\docker\rust-test\test.ps1` na raiz. O script exporta os fontes C de HEAD com Git, baixa o SDK base e verifica seu hash. O Docker baixa as dependências Rust fixadas no lockfile durante a construção da imagem. O Cargo trabalha offline durante os testes.
 
-O build mantém a descrição da ferramenta em `toolchain.txt`, as dependências em `features.txt` e a documentação em `rust-api.tar.gz` dentro de `artifacts/rust/<id>`. Extraia a documentação e abra `ps5_platform/index.html`. Consulte as [notas da v1.0.0](releases/v1.0.0.md).
+O build mantém a descrição da ferramenta em `toolchain.txt`, as dependências em `features.txt` e a documentação em `rust-api.tar.gz` dentro de `artifacts/rust/<id>`. Extraia a documentação e abra `ps5_platform/index.html`. Consulte as [notas da v1.1.0](releases/v1.1.0.md).
 
 ### Interfaces disponíveis desde a v0.3.0
 
@@ -150,7 +150,7 @@ A etapa 60 agora executa uma verificação adicional com [três crates](../rust/
 
 O build padrão gera apenas **`C:\Dev\output\suite.elf`**. O [programa em Rust](../rust/suite/src/lib.rs) executa as 135 etapas em sequência. O mesmo main e o mesmo alocador permanecem ativos durante todo o teste. As etapas 1 e 2 usam a ponte C, a 4 chama diretamente a função de notificação do SDK, a 5 verifica a API segura e a 6 compara o endereço do main Rust com o símbolo visto pelo C.
 
-Há uma pausa programada de quatro segundos entre avisos. A suíte completa tem 540 segundos de pausas até o resumo. O modo rápido tem 60 segundos de pausas até o resumo e executa somente as etapas 121 a 135. O tempo das operações é adicional.
+Há uma pausa programada de quatro segundos entre avisos. A suíte completa tem 540 segundos de pausas até o resumo. O modo rápido tem 60 segundos de pausas até o resumo e executa somente as etapas 121 a 135. O tempo das operações é adicional. O tempo e o pico de memória do resumo abaixo são ilustrativos.
 
 ```text
 [01/135] SUM OK
@@ -288,7 +288,7 @@ Há uma pausa programada de quatro segundos entre avisos. A suíte completa tem 
 [133/135] REF DELIVERY OK
 [134/135] REF CONFIG OK
 [135/135] REFERENCE APP OK
-TOTAL 135 | OK 135 | FALHAS 0 | PULADAS 0 | v1.0.0 | 540350ms | HEAP 65536B
+TOTAL 135 | OK 135 | FALHAS 0 | PULADAS 0 | v1.1.0 | 540350ms | HEAP 65536B
 ```
 
 ### Resumo final

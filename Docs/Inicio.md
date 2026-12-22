@@ -1,6 +1,6 @@
 # Primeiros passos
 
-O PS5 Payload SDK é um projeto independente para desenvolvimento homebrew. Escolha o SDK Rust v1.0.0 para aplicativos `no_std` ou consulte a [camada C e C++](../platform/README.md) para integrar a biblioteca de plataforma.
+O PS5 Payload SDK é um projeto independente para desenvolvimento homebrew. Escolha o SDK Rust v1.1.0 para aplicativos `no_std` ou consulte a [camada C e C++](../platform/README.md) para integrar a biblioteca de plataforma.
 
 ## Preparar o ambiente
 
@@ -19,12 +19,12 @@ O comando `docker version` precisa mostrar o servidor. Se aparecer apenas o clie
 Em uma pasta de trabalho nova, execute os comandos abaixo no PowerShell. O clone fixa o código da versão que acompanha a documentação da API.
 
 ```powershell
-git clone --branch v1.0.0 https://github.com/renan-marcel/PS5_PayloadSDK.git
+git clone --branch v1.1.0 https://github.com/renan-marcel/PS5_PayloadSDK.git
 Set-Location PS5_PayloadSDK
 .\docker\rust-test\test.ps1
 ```
 
-O script roda os testes de host, compila os exemplos para o alvo e verifica os hashes do ELF e da documentação. No Windows, o arquivo final é `C:\Dev\output\suite.elf`. No Linux, fica em `artifacts/rust/output/suite.elf`. O build substitui o arquivo de mesmo nome.
+O script roda os testes de host, compila os exemplos para o alvo e verifica os hashes do ELF, da documentação e do pacote de exemplos. No Windows, o arquivo final é `C:\Dev\output\suite.elf`. No Linux, fica em `artifacts/rust/output/suite.elf`. O build substitui o arquivo de mesmo nome.
 
 ## Escolher o modo
 
@@ -35,7 +35,7 @@ O script roda os testes de host, compila os exemplos para o alvo e verifica os h
 | `-Runs 20` | Executa a suíte completa vinte vezes no Docker. O ELF roda uma vez. |
 | `-OutputDir D:\builds` | Altera o destino do ELF. |
 
-A [release v1.0.0](https://github.com/renan-marcel/PS5_PayloadSDK/releases/tag/v1.0.0) também oferece o ELF completo, a documentação HTML e SHA256SUMS. Para conferir um arquivo baixado, compare o resultado de `Get-FileHash .\suite.elf -Algorithm SHA256` com a linha correspondente em SHA256SUMS.
+A [release v1.1.0](https://github.com/renan-marcel/PS5_PayloadSDK/releases/tag/v1.1.0) também oferece o ELF completo, a documentação HTML, o pacote dos [25 exemplos](../rust/samples/README.md) e SHA256SUMS. Para conferir um arquivo baixado, compare o resultado de `Get-FileHash .\suite.elf -Algorithm SHA256` com a linha correspondente em SHA256SUMS.
 
 ## Criar seu aplicativo
 

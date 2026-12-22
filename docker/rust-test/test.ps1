@@ -28,7 +28,7 @@ try {
     $elfs = @(Get-ChildItem -LiteralPath $out -Filter '*.elf' -File)
     if ($elfs.Count -ne 1 -or $elfs[0].Name -ne 'suite.elf') { throw 'Expected only suite.elf' }
     $checksums = Get-Content -LiteralPath (Join-Path $out 'SHA256SUMS')
-    foreach ($name in 'suite.elf','rust-api.tar.gz') {
+    foreach ($name in 'suite.elf','rust-api.tar.gz','rust-samples.tar.gz') {
         $hash = (Get-FileHash -LiteralPath (Join-Path $out $name) -Algorithm SHA256).Hash
         if ($checksums -notcontains "$hash  $name") {
             throw "Checksum mismatch for $name"

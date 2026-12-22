@@ -3,7 +3,12 @@ set -euo pipefail
 mkdir /tree /out
 tar xf /tmp/sdk.tar -C /tree
 bash /tree/platform/tools/setup-sdk.sh /opt/sdk "$1"
-PLATFORM_INCLUDE=/tree/platform/include bash /test/samples/build.sh
+PLATFORM_INCLUDE=/tree/platform/include bash /test/samples/build.sh /tmp/rust-samples
+(
+    cd /tmp/rust-samples
+    sha256sum *.elf *.so > SHA256SUMS
+    tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -czf /out/rust-samples.tar.gz *.elf *.so SHA256SUMS
+)
 export CARGO_NET_OFFLINE=true
 cargo test --workspace --locked
 cargo check --locked -p ps5-platform --test candidate --no-default-features
@@ -360,7 +365,7 @@ for file in *.elf; do
     test "$loads" -ge 1
 done
 printf '%s\n' "$1" > sdk-revision.txt
-sha256sum *.elf rust-api.tar.gz > SHA256SUMS
+sha256sum *.elf rust-api.tar.gz rust-samples.tar.gz > SHA256SUMS
 
 cd /test
 cd probe
