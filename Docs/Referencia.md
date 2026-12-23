@@ -47,7 +47,34 @@ size_t bytes_em_uso() {
 }
 ```
 
-A palavra `struct` distingue o tipo da função homônima. Os dois trechos precisam da biblioteca de plataforma na ligação. O heap pode apresentar valores zerados antes da primeira alocação. Para medir a disponibilidade de memória direta, consulte `ps5_memory_query` e verifique seu retorno.
+A palavra `struct` distingue o tipo da função homônima. Os dois trechos precisam da biblioteca de plataforma na ligação. O heap pode apresentar valores zerados antes da primeira alocação. Para medir a memória, veja o próximo exemplo.
+
+### Consultar a memória em C e em Rust
+
+A mesma consulta serve a um título (`eboot.bin`) e a um payload. Em um payload, o console informa total zero, embora ofereça uma quantidade pequena de memória direta. Por isso o total e o espaço livre são lidos separadamente.
+
+```c
+#include <ps5platform/memory.h>
+
+/* Bytes da maior faixa livre de memória direta, ou zero se a leitura falhar. */
+uint64_t maior_bloco_direto(void) {
+    struct ps5_memory_info info;
+    ps5_memory_info_query(&info);
+    return info.direct_status == PS5_MEMORY_OK ? info.direct_largest : 0;
+}
+```
+
+```rust
+use ps5_platform::diagnostics::{memory_info, DirectError};
+
+/// Total atribuído ao processo (`None` em um payload) e maior faixa livre, em bytes.
+pub fn memoria_direta() -> Result<(Option<u64>, u64), DirectError> {
+    let direta = memory_info().direct?;
+    Ok((direta.total, direta.largest))
+}
+```
+
+O resultado descreve o instante da consulta e não reserva nada. Trate a falha de alocação mesmo quando houver espaço livre. `ps5_memory_query` e `diagnostics::memory()` continuam disponíveis e falham quando o total é zero.
 
 ### Ler e fechar um arquivo temporário em Rust
 

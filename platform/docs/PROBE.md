@@ -38,6 +38,9 @@ A payload started by the ELF loader with no application open, on 13.60
 - `sceKernelAllocateDirectMemory` gives 64 KiB and 2 MiB blocks with either
   end, so an end of 0 does not limit the search.
 - `sceKernelAllocateDirectMemoryForApp` is refused with 0x80020002.
+- `ps5_memory_info_query` reads every free range there: 58,556,416 bytes in two
+  ranges. A 2 MiB block held takes exactly 2 MiB off, and its release gives it
+  back (evidence/memory-info-2026-12-23, with a title's 12 GiB beside it).
 
 Not measured: the same payload beside a running application, and what the plain
 call answers when the small pool is exhausted.
