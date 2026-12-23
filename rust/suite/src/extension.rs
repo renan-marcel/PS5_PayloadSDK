@@ -1,17 +1,34 @@
 use crate::Check;
-use core::ffi::CStr;
+use core::{ffi::CStr, time::Duration};
 use ps5_platform::{diagnostics::{memory, report, Error}, fs::{self, File}, sync::*, thread};
 
-pub fn check(step: usize) -> Check {
+// Capture once per run, never cache the public API across calls.
+pub struct Snapshots {
+    memory: Option<ps5_sys::MemoryStats>,
+    bytes: [u8; 321],
+    len: usize,
+}
+
+impl Snapshots {
+    pub fn new() -> Self {
+        Self { memory: None, bytes: [0xaa; 321], len: 0 }
+    }
+}
+
+pub fn check(step: usize, snapshots: &mut Snapshots) -> Check {
     let valid = match step {
-        136..=140 => {
+        136 => {
             let m = memory().map_err(|err| match err {
                 Error::Unavailable if unsafe { suite_zero_direct_total() } != 0 => "MEMORY FAIL ZERO TOTAL",
                 Error::Invalid => "MEMORY FAIL INVALID",
                 _ => "MEMORY FAIL QUERY",
             })?;
+            snapshots.memory = Some(m);
+            true
+        }
+        137..=140 => {
+            let m = snapshots.memory.as_ref().ok_or("MEMORY FAIL SNAPSHOT")?;
             match step {
-                136 => true,
                 137 => m.total_bytes > 0,
                 138 => m.free_bytes <= m.total_bytes,
                 139 => m.largest_bytes <= m.free_bytes,
@@ -22,9 +39,13 @@ pub fn check(step: usize) -> Check {
         142 => matches!(report(&mut []), Err(Error::TooSmall(n)) if n > 1),
         143 => matches!(report(&mut [0; 2]), Err(Error::TooSmall(n)) if n > 2),
         144..=150 => {
-            let mut buf = [0xaa; 321];
-            let text = report(&mut buf[..320]).map_err(|_| "REPORT FAIL PLATFORM")?;
-            let len = text.len();
+            if step == 144 {
+                snapshots.len = report(&mut snapshots.bytes[..320])
+                    .map_err(|_| "REPORT FAIL PLATFORM")?.len();
+            }
+            let buf = &snapshots.bytes;
+            let len = snapshots.len;
+            let text = core::str::from_utf8(&buf[..len]).map_err(|_| "REPORT FAIL UTF8")?;
             match step {
                 144 => text.starts_with("platform exec="),
                 145 => text.contains(" shm="),
@@ -148,8 +169,8 @@ fn sync(step: usize) -> Check {
             *g = 7;
             match step {
                 166 => *g == 7,
-                167 => lock.try_lock().is_none(),
-                _ => { drop(g); lock.try_lock().as_deref() == Some(&7) }
+                167 => lock.try_lock().is_none() && matches!(lock.lock_timeout(Duration::ZERO), Ok(None)),
+                _ => { drop(g); lock.lock_timeout(Duration::ZERO).ok().flatten().as_deref() == Some(&7) }
             }
         }
         169..=170 => {
@@ -162,14 +183,14 @@ fn sync(step: usize) -> Check {
         }
         172..=173 => {
             let permit = sem.try_acquire().ok_or("PERMIT FAIL")?;
-            if step == 172 { sem.try_acquire().is_none() }
-            else { drop(permit); sem.try_acquire().is_some() }
+            if step == 172 { sem.try_acquire().is_none() && matches!(sem.acquire_timeout(Duration::ZERO), Ok(None)) }
+            else { drop(permit); matches!(sem.acquire_timeout(Duration::ZERO), Ok(Some(_))) }
         }
-        174 => !cv.wait_changed(ticket, 8),
-        175 => { cv.notify_all(); cv.wait_changed(ticket, 0) }
-        176 => barrier.arrive() == Some(false) && !barrier.is_ready(),
+        174 => !cv.wait_changed(ticket, 8) && cv.wait_changed_timeout(ticket, Duration::ZERO) == Ok(false),
+        175 => { cv.notify_all(); cv.wait_changed(ticket, 0) && cv.wait_changed_timeout(ticket, Duration::ZERO) == Ok(true) }
+        176 => barrier.arrive() == Some(false) && !barrier.is_ready() && barrier.wait_ready_timeout(Duration::ZERO) == Ok(false),
         177 => barrier.arrive() == Some(false) && barrier.arrive() == Some(true)
-            && barrier.is_ready() && barrier.arrive().is_none(),
+            && barrier.is_ready() && barrier.wait_ready_timeout(Duration::ZERO) == Ok(true) && barrier.arrive().is_none(),
         178 => once.try_call_once(|| {}) && once.is_completed() && !once.try_call_once(|| {}),
         179 => {
             let mut entered = false;

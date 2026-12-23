@@ -1,5 +1,5 @@
 //! Fixed-capacity FIFO for machine words. No heap or borrowed messages.
-use crate::time::{self, Instant};
+use crate::{thread, time};
 use core::{sync::atomic::{AtomicBool, AtomicUsize, Ordering::*}, time::Duration};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -36,6 +36,7 @@ impl<const N: usize> Channel<N> {
 
     // Acquire/release on the gate publishes the complete state transition.
     fn access<T>(&self, op: impl FnOnce() -> Result<T, Error>) -> Result<T, Error> {
+        if self.gate.load(Relaxed) { return Err(Error::Busy); }
         self.gate.compare_exchange(false, true, Acquire, Relaxed).map_err(|_| Error::Busy)?;
         let result = op();
         self.gate.store(false, Release);
@@ -87,17 +88,10 @@ impl<const N: usize> Default for Channel<N> {
 }
 
 fn retry<T>(limit: Duration, op: impl Fn() -> Result<T, Error>) -> Result<T, Error> {
-    let start = Instant::now().map_err(Error::Clock)?;
-    loop {
-        match op() {
-            Err(Error::Busy | Error::Empty | Error::Full) => {}
-            result => return result,
-        }
-        let elapsed = start.elapsed().map_err(Error::Clock)?;
-        if elapsed >= limit { return Err(Error::Timeout); }
-        time::sleep((limit - elapsed).min(Duration::from_millis(1))).map_err(Error::Clock)?;
-        if start.elapsed().map_err(Error::Clock)? >= limit { return Err(Error::Timeout); }
-    }
+    thread::wait_until(limit, || match op() {
+        Err(Error::Busy | Error::Empty | Error::Full) => None,
+        result => Some(result),
+    }).map_err(Error::Clock)?.unwrap_or(Err(Error::Timeout))
 }
 
 #[cfg(test)]

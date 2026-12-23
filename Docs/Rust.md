@@ -1,8 +1,8 @@
 # Uso do PS5_PayloadSDK em projetos Rust
 
-## Rust SDK v1.3.0 em desenvolvimento
+## Rust SDK v1.4.0 em desenvolvimento
 
-Esta branch inclui as [correções da v1.2.1](Rust-v1.2.1.md) e os [modos, relatórios e monitor do PS5Launcher](Rust-v1.3.0.md). A versão publicada continua na v1.2.0.
+Esta branch inclui as [correções da v1.2.1](Rust-v1.2.1.md), os [modos, relatórios e monitor do PS5Launcher](Rust-v1.3.0.md) e as [otimizações de memória e concorrência da v1.4.0](Rust-v1.4.0.md). A versão publicada continua na v1.2.0.
 
 Os [exemplos Rust](../rust/samples/README.md) acompanham as 24 pastas de exemplos nativos. O comando `.\rust\samples\build.ps1` gera os executáveis em uma pasta separada da suíte. Comece por `hello_world.elf` para verificar as notificações.
 

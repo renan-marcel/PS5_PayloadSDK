@@ -97,7 +97,7 @@ for(const mod of ['lib','fs','channel','thread','time','heap','diagnostics','syn
       const sig=kind==='function_item'?clean(n.text().split('{')[0]):n.text()
       const item=entry(file,n,name,kind,sig)
       item.trait=trait
-      if(['Mode','Pthread','CLOCK_MONOTONIC','try_buffer'].includes(name)) item.condition=n.prev()?.text()
+      if(['Mode','Pthread','CLOCK_MONOTONIC','try_buffer','try_resize_buffer'].includes(name)) item.condition=n.prev()?.text()
       items.push(item)
     }
   }

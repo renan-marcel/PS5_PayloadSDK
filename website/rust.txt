@@ -120,3 +120,9 @@ Once Controla uma inicialização única. Um pânico deixa a inicialização inc
 Once::new Cria o controle ainda sem inicialização.
 Once::try_call_once Executa init uma vez. Retorna false se outra chamada iniciou ou terminou.
 Once::is_completed Confirma que a inicialização retornou e publicou suas alterações.
+try_resize_buffer Requer alloc. Preserva o prefixo, zera bytes reexpostos e mantém a capacidade ao reduzir. Se a reserva falhar, o vetor permanece íntegro.
+wait_until Chama poll imediatamente, mesmo com prazo zero. Some encerra a espera e None pede nova tentativa. Retorna Ok(None) ao expirar ou Err em falha do relógio ou da pausa. Use uma função curta e não bloqueante.
+Mutex::lock_timeout Tenta adquirir o mutex por até limit. Retorna a guarda em Some, None ao expirar ou erro de temporização. Solte a guarda para liberar.
+Semaphore::acquire_timeout Tenta obter uma permissão até o prazo. Retorna None ao expirar ou erro de temporização. Descarte a permissão para devolvê-la.
+Condvar::wait_changed_timeout Solte o mutex após obter snapshot. Retorna true se observar nova geração, false ao expirar ou erro de temporização. Readquira o mutex e confira a condição.
+Barrier::wait_ready_timeout Aguarda todas as chegadas sem registrar uma chegada. Retorna true quando pronta, false ao expirar ou erro de temporização. Preserva as chegadas registradas.

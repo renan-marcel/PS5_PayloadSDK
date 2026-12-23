@@ -100,7 +100,7 @@ pub struct Worker(Option<ps5_sys::Pthread>);
 
 Guarda um identificador opcional privado. Ao consumi-lo, join retira o identificador para impedir uma segunda espera.
 
-[Fonte · rust/ps5-platform/src/thread.rs L12](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/thread.rs#L12)
+[Fonte · rust/ps5-platform/src/thread.rs L37](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/thread.rs#L37)
 
 ### `thread::Error`
 
@@ -113,7 +113,17 @@ pub enum Error {
 
 `Create` guarda o código de criação da thread. `Join` guarda o código da espera.
 
-[Fonte · rust/ps5-platform/src/thread.rs L5](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/thread.rs#L5)
+[Fonte · rust/ps5-platform/src/thread.rs L30](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/thread.rs#L30)
+
+### `thread::wait_until`
+
+```rust
+pub fn wait_until<T>(limit: Duration, mut poll: impl FnMut() -> Option<T>) -> Result<Option<T>, time::Error>
+```
+
+Chama `poll` imediatamente, mesmo com prazo zero. Some encerra a espera e None pede nova tentativa. Retorna Ok(None) ao expirar ou Err em falha do relógio ou da pausa. Use uma função curta e não bloqueante.
+
+[Fonte · rust/ps5-platform/src/thread.rs L8](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/thread.rs#L8)
 
 ### `thread::spawn`
 
@@ -123,7 +133,7 @@ pub fn spawn<F: Fn() + Sync + 'static>(task: &'static F) -> Result<Worker, Error
 
 Executa `task` uma vez em uma thread e devolve `Worker` ou Create. A referência precisa durar todo o programa e permitir compartilhamento entre threads.
 
-[Fonte · rust/ps5-platform/src/thread.rs L23](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/thread.rs#L23)
+[Fonte · rust/ps5-platform/src/thread.rs L48](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/thread.rs#L48)
 
 ### `thread::Worker::join`
 
@@ -133,7 +143,7 @@ pub fn join(mut self) -> Result<(), Error>
 
 Consome o Worker e aguarda o fim da tarefa. Retorna Join com o código nativo em caso de falha.
 
-[Fonte · rust/ps5-platform/src/thread.rs L46](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/thread.rs#L46)
+[Fonte · rust/ps5-platform/src/thread.rs L71](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/thread.rs#L71)
 
 ### `thread::Worker::drop`
 
@@ -143,7 +153,7 @@ fn drop(&mut self)
 
 Aguarda a tarefa se ainda houver um identificador. Pode bloquear e ignora o erro da espera.
 
-[Fonte · rust/ps5-platform/src/thread.rs L50](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/thread.rs#L50) · Trait `Drop`
+[Fonte · rust/ps5-platform/src/thread.rs L75](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/thread.rs#L75) · Trait `Drop`
 
 ## ps5_platform::channel
 
@@ -198,7 +208,7 @@ pub fn try_send(&self, value: usize) -> Result<(), Error>
 
 Tenta inserir `value` uma vez. Pode retornar Busy, Closed ou Full sem inserir o valor.
 
-[Fonte · rust/ps5-platform/src/channel.rs L45](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/channel.rs#L45)
+[Fonte · rust/ps5-platform/src/channel.rs L46](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/channel.rs#L46)
 
 ### `channel::Channel::try_recv`
 
@@ -208,7 +218,7 @@ pub fn try_recv(&self) -> Result<usize, Error>
 
 Retira o item mais antigo. Pode retornar Busy ou Empty. Após o fechamento, esgota os itens antes de retornar Closed.
 
-[Fonte · rust/ps5-platform/src/channel.rs L56](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/channel.rs#L56)
+[Fonte · rust/ps5-platform/src/channel.rs L57](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/channel.rs#L57)
 
 ### `channel::Channel::try_close`
 
@@ -218,7 +228,7 @@ pub fn try_close(&self) -> Result<(), Error>
 
 Tenta impedir novos envios sem descartar itens pendentes. Pode retornar Busy.
 
-[Fonte · rust/ps5-platform/src/channel.rs L70](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/channel.rs#L70)
+[Fonte · rust/ps5-platform/src/channel.rs L71](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/channel.rs#L71)
 
 ### `channel::Channel::send_timeout`
 
@@ -228,7 +238,7 @@ pub fn send_timeout(&self, value: usize, limit: Duration) -> Result<(), Error>
 
 Tenta enviar `value` e repete em caso de disputa ou fila cheia até `limit`. Propaga Closed, Timeout ou Clock.
 
-[Fonte · rust/ps5-platform/src/channel.rs L75](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/channel.rs#L75)
+[Fonte · rust/ps5-platform/src/channel.rs L76](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/channel.rs#L76)
 
 ### `channel::Channel::recv_timeout`
 
@@ -238,7 +248,7 @@ pub fn recv_timeout(&self, limit: Duration) -> Result<usize, Error>
 
 Tenta receber e repete em caso de disputa ou fila vazia até `limit`. Retorna um valor, Closed, Timeout ou Clock.
 
-[Fonte · rust/ps5-platform/src/channel.rs L80](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/channel.rs#L80)
+[Fonte · rust/ps5-platform/src/channel.rs L81](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/channel.rs#L81)
 
 ### `channel::Channel::default`
 
@@ -248,7 +258,7 @@ fn default() -> Self
 
 Equivale a new com a mesma capacidade N.
 
-[Fonte · rust/ps5-platform/src/channel.rs L86](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/channel.rs#L86) · Trait `Default`
+[Fonte · rust/ps5-platform/src/channel.rs L87](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/channel.rs#L87) · Trait `Default`
 
 ## ps5_platform::sync
 
@@ -263,7 +273,7 @@ pub struct RwLock<T> {
 
 Permite leitores simultâneos ou um escritor exclusivo. Sem garantia de ordem.
 
-[Fonte · rust/ps5-platform/src/sync.rs L11](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L11)
+[Fonte · rust/ps5-platform/src/sync.rs L13](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L13)
 
 ### `sync::ReadGuard`
 
@@ -273,7 +283,7 @@ pub struct ReadGuard<'a, T>(&'a RwLock<T>);
 
 Mantém uma leitura ativa até o descarte.
 
-[Fonte · rust/ps5-platform/src/sync.rs L19](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L19)
+[Fonte · rust/ps5-platform/src/sync.rs L21](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L21)
 
 ### `sync::WriteGuard`
 
@@ -283,7 +293,7 @@ pub struct WriteGuard<'a, T>(&'a RwLock<T>, PhantomData<*mut ()>);
 
 Mantém acesso exclusivo até o descarte.
 
-[Fonte · rust/ps5-platform/src/sync.rs L20](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L20)
+[Fonte · rust/ps5-platform/src/sync.rs L22](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L22)
 
 ### `sync::Mutex`
 
@@ -293,7 +303,7 @@ pub struct Mutex<T>(RwLock<T>);
 
 Protege um valor com exclusão mútua.
 
-[Fonte · rust/ps5-platform/src/sync.rs L71](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L71)
+[Fonte · rust/ps5-platform/src/sync.rs L74](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L74)
 
 ### `sync::Semaphore`
 
@@ -303,7 +313,7 @@ pub struct Semaphore(AtomicUsize);
 
 Limita a quantidade de permissões simultâneas.
 
-[Fonte · rust/ps5-platform/src/sync.rs L82](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L82)
+[Fonte · rust/ps5-platform/src/sync.rs L90](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L90)
 
 ### `sync::Permit`
 
@@ -313,7 +323,7 @@ pub struct Permit<'a>(&'a Semaphore);
 
 Reserva uma unidade enquanto estiver em uso.
 
-[Fonte · rust/ps5-platform/src/sync.rs L84](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L84)
+[Fonte · rust/ps5-platform/src/sync.rs L92](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L92)
 
 ### `sync::Condvar`
 
@@ -323,7 +333,7 @@ pub struct Condvar(AtomicUsize);
 
 Contador de notificações com espera ativa limitada. O contador volta a zero após o máximo de usize.
 
-[Fonte · rust/ps5-platform/src/sync.rs L101](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L101)
+[Fonte · rust/ps5-platform/src/sync.rs L114](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L114)
 
 ### `sync::Barrier`
 
@@ -333,7 +343,7 @@ pub struct Barrier(AtomicUsize);
 
 Barreira de rodada única com chegada e consulta separadas.
 
-[Fonte · rust/ps5-platform/src/sync.rs L121](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L121)
+[Fonte · rust/ps5-platform/src/sync.rs L140](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L140)
 
 ### `sync::Once`
 
@@ -343,7 +353,7 @@ pub struct Once(AtomicUsize);
 
 Controla uma inicialização única. Um pânico deixa a inicialização incompleta sem novas tentativas.
 
-[Fonte · rust/ps5-platform/src/sync.rs L134](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L134)
+[Fonte · rust/ps5-platform/src/sync.rs L158](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L158)
 
 ### `sync::ReadGuard::Target`
 
@@ -353,7 +363,7 @@ type Target = T;
 
 Tipo do valor protegido.
 
-[Fonte · rust/ps5-platform/src/sync.rs L41](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L41) · Trait `Deref`
+[Fonte · rust/ps5-platform/src/sync.rs L44](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L44) · Trait `Deref`
 
 ### `sync::WriteGuard::Target`
 
@@ -363,7 +373,7 @@ type Target = T;
 
 Tipo do valor protegido.
 
-[Fonte · rust/ps5-platform/src/sync.rs L53](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L53) · Trait `Deref`
+[Fonte · rust/ps5-platform/src/sync.rs L56](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L56) · Trait `Deref`
 
 ### `sync::RwLock::new`
 
@@ -373,7 +383,7 @@ pub const fn new(value: T) -> Self
 
 Armazena `value` sem leitores ou escritor ativo.
 
-[Fonte · rust/ps5-platform/src/sync.rs L23](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L23)
+[Fonte · rust/ps5-platform/src/sync.rs L25](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L25)
 
 ### `sync::RwLock::try_read`
 
@@ -383,7 +393,7 @@ pub fn try_read(&self) -> Option<ReadGuard<'_, T>>
 
 Retorna uma guarda compartilhada ou None em caso de disputa ou limite de leitores.
 
-[Fonte · rust/ps5-platform/src/sync.rs L27](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L27)
+[Fonte · rust/ps5-platform/src/sync.rs L29](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L29)
 
 ### `sync::RwLock::try_write`
 
@@ -393,7 +403,7 @@ pub fn try_write(&self) -> Option<WriteGuard<'_, T>>
 
 Retorna uma guarda exclusiva apenas se não houver outra guarda.
 
-[Fonte · rust/ps5-platform/src/sync.rs L34](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L34)
+[Fonte · rust/ps5-platform/src/sync.rs L36](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L36)
 
 ### `sync::ReadGuard::deref`
 
@@ -403,7 +413,7 @@ fn deref(&self) -> &T
 
 Empresta o valor para leitura durante a guarda.
 
-[Fonte · rust/ps5-platform/src/sync.rs L42](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L42) · Trait `Deref`
+[Fonte · rust/ps5-platform/src/sync.rs L45](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L45) · Trait `Deref`
 
 ### `sync::ReadGuard::drop`
 
@@ -413,7 +423,7 @@ fn drop(&mut self)
 
 Libera uma leitura.
 
-[Fonte · rust/ps5-platform/src/sync.rs L49](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L49) · Trait `Drop`
+[Fonte · rust/ps5-platform/src/sync.rs L52](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L52) · Trait `Drop`
 
 ### `sync::WriteGuard::deref`
 
@@ -423,7 +433,7 @@ fn deref(&self) -> &T
 
 Empresta o valor protegido.
 
-[Fonte · rust/ps5-platform/src/sync.rs L54](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L54) · Trait `Deref`
+[Fonte · rust/ps5-platform/src/sync.rs L57](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L57) · Trait `Deref`
 
 ### `sync::WriteGuard::deref_mut`
 
@@ -433,7 +443,7 @@ fn deref_mut(&mut self) -> &mut T
 
 Empresta o valor para escrita exclusiva.
 
-[Fonte · rust/ps5-platform/src/sync.rs L61](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L61) · Trait `DerefMut`
+[Fonte · rust/ps5-platform/src/sync.rs L64](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L64) · Trait `DerefMut`
 
 ### `sync::WriteGuard::drop`
 
@@ -443,7 +453,7 @@ fn drop(&mut self)
 
 Publica as alterações e libera o acesso.
 
-[Fonte · rust/ps5-platform/src/sync.rs L68](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L68) · Trait `Drop`
+[Fonte · rust/ps5-platform/src/sync.rs L71](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L71) · Trait `Drop`
 
 ### `sync::Mutex::new`
 
@@ -453,7 +463,17 @@ pub const fn new(value: T) -> Self
 
 Cria o mutex livre com o valor inicial.
 
-[Fonte · rust/ps5-platform/src/sync.rs L77](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L77)
+[Fonte · rust/ps5-platform/src/sync.rs L80](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L80)
+
+### `sync::Mutex::lock_timeout`
+
+```rust
+pub fn lock_timeout(&self, limit: Duration) -> Result<Option<WriteGuard<'_, T>>, time::Error>
+```
+
+Tenta adquirir o mutex por até `limit`. Retorna a guarda em Some, None ao expirar ou erro de temporização. Solte a guarda para liberar.
+
+[Fonte · rust/ps5-platform/src/sync.rs L83](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L83)
 
 ### `sync::Mutex::try_lock`
 
@@ -463,7 +483,7 @@ pub fn try_lock(&self) -> Option<WriteGuard<'_, T>>
 
 Retorna uma guarda exclusiva ou None se ocupado.
 
-[Fonte · rust/ps5-platform/src/sync.rs L79](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L79)
+[Fonte · rust/ps5-platform/src/sync.rs L87](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L87)
 
 ### `sync::Semaphore::new`
 
@@ -473,7 +493,17 @@ pub const fn new(capacity: usize) -> Self
 
 Define a capacidade. Zero impede qualquer aquisição.
 
-[Fonte · rust/ps5-platform/src/sync.rs L87](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L87)
+[Fonte · rust/ps5-platform/src/sync.rs L95](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L95)
+
+### `sync::Semaphore::acquire_timeout`
+
+```rust
+pub fn acquire_timeout(&self, limit: Duration) -> Result<Option<Permit<'_>>, time::Error>
+```
+
+Tenta obter uma permissão até o prazo. Retorna None ao expirar ou erro de temporização. Descarte a permissão para devolvê-la.
+
+[Fonte · rust/ps5-platform/src/sync.rs L98](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L98)
 
 ### `sync::Semaphore::try_acquire`
 
@@ -483,7 +513,7 @@ pub fn try_acquire(&self) -> Option<Permit<'_>>
 
 Obtém uma permissão se houver saldo ou retorna None.
 
-[Fonte · rust/ps5-platform/src/sync.rs L89](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L89)
+[Fonte · rust/ps5-platform/src/sync.rs L102](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L102)
 
 ### `sync::Permit::drop`
 
@@ -493,7 +523,7 @@ fn drop(&mut self)
 
 Devolve a unidade ao semáforo.
 
-[Fonte · rust/ps5-platform/src/sync.rs L96](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L96) · Trait `Drop`
+[Fonte · rust/ps5-platform/src/sync.rs L109](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L109) · Trait `Drop`
 
 ### `sync::Condvar::new`
 
@@ -503,7 +533,7 @@ pub const fn new() -> Self
 
 Começa sem notificações.
 
-[Fonte · rust/ps5-platform/src/sync.rs L104](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L104)
+[Fonte · rust/ps5-platform/src/sync.rs L117](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L117)
 
 ### `sync::Condvar::snapshot`
 
@@ -513,7 +543,7 @@ pub fn snapshot(&self) -> usize
 
 Leia a geração antes de verificar a condição sob o mutex.
 
-[Fonte · rust/ps5-platform/src/sync.rs L106](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L106)
+[Fonte · rust/ps5-platform/src/sync.rs L119](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L119)
 
 ### `sync::Condvar::notify_all`
 
@@ -523,7 +553,17 @@ pub fn notify_all(&self)
 
 Avança a geração após mudar a condição compartilhada.
 
-[Fonte · rust/ps5-platform/src/sync.rs L108](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L108)
+[Fonte · rust/ps5-platform/src/sync.rs L121](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L121)
+
+### `sync::Condvar::wait_changed_timeout`
+
+```rust
+pub fn wait_changed_timeout(&self, snapshot: usize, limit: Duration) -> Result<bool, time::Error>
+```
+
+Solte o mutex após obter `snapshot`. Retorna true se observar nova geração, false ao expirar ou erro de temporização. Readquira o mutex e confira a condição.
+
+[Fonte · rust/ps5-platform/src/sync.rs L124](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L124)
 
 ### `sync::Condvar::wait_changed`
 
@@ -533,7 +573,7 @@ pub fn wait_changed(&self, snapshot: usize, spins: usize) -> bool
 
 Solte o mutex antes da chamada. Consulta a geração por até `spins` iterações e faz uma leitura final. Readquira o mutex e confira a condição novamente.
 
-[Fonte · rust/ps5-platform/src/sync.rs L111](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L111)
+[Fonte · rust/ps5-platform/src/sync.rs L130](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L130)
 
 ### `sync::Barrier::new`
 
@@ -543,7 +583,7 @@ pub const fn new(participants: usize) -> Self
 
 Define o número de participantes. Zero deixa a barreira pronta.
 
-[Fonte · rust/ps5-platform/src/sync.rs L124](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L124)
+[Fonte · rust/ps5-platform/src/sync.rs L143](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L143)
 
 ### `sync::Barrier::arrive`
 
@@ -553,7 +593,17 @@ pub fn arrive(&self) -> Option<bool>
 
 Registra uma chegada por participante. Retorna Some(true) para o último, Some(false) para os anteriores e None para excesso.
 
-[Fonte · rust/ps5-platform/src/sync.rs L127](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L127)
+[Fonte · rust/ps5-platform/src/sync.rs L146](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L146)
+
+### `sync::Barrier::wait_ready_timeout`
+
+```rust
+pub fn wait_ready_timeout(&self, limit: Duration) -> Result<bool, time::Error>
+```
+
+Aguarda todas as chegadas sem registrar uma chegada. Retorna true quando pronta, false ao expirar ou erro de temporização. Preserva as chegadas registradas.
+
+[Fonte · rust/ps5-platform/src/sync.rs L151](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L151)
 
 ### `sync::Barrier::is_ready`
 
@@ -563,7 +613,7 @@ pub fn is_ready(&self) -> bool
 
 Indica se todas as chegadas ocorreram.
 
-[Fonte · rust/ps5-platform/src/sync.rs L131](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L131)
+[Fonte · rust/ps5-platform/src/sync.rs L155](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L155)
 
 ### `sync::Once::new`
 
@@ -573,7 +623,7 @@ pub const fn new() -> Self
 
 Cria o controle ainda sem inicialização.
 
-[Fonte · rust/ps5-platform/src/sync.rs L137](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L137)
+[Fonte · rust/ps5-platform/src/sync.rs L161](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L161)
 
 ### `sync::Once::try_call_once`
 
@@ -583,7 +633,7 @@ pub fn try_call_once(&self, init: impl FnOnce()) -> bool
 
 Executa `init` uma vez. Retorna false se outra chamada iniciou ou terminou.
 
-[Fonte · rust/ps5-platform/src/sync.rs L140](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L140)
+[Fonte · rust/ps5-platform/src/sync.rs L164](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L164)
 
 ### `sync::Once::is_completed`
 
@@ -593,4 +643,4 @@ pub fn is_completed(&self) -> bool
 
 Confirma que a inicialização retornou e publicou suas alterações.
 
-[Fonte · rust/ps5-platform/src/sync.rs L147](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L147)
+[Fonte · rust/ps5-platform/src/sync.rs L171](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L171)
