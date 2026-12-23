@@ -3,6 +3,28 @@
 #include <semaphore.h>
 #include <stddef.h>
 
+#include <stdbool.h>
+#include <stdatomic.h>
+#ifdef __linux__
+#include <stdlib.h>
+#endif
+
+// This executable has a single suite run. Latch errors at the join boundary
+// so a change in the text or language of a diagnostic cannot resume tests.
+static atomic_bool join_failed;
+bool suite_join_failed(void) { return atomic_load(&join_failed); }
+
+int __real_pthread_join(pthread_t, void **);
+int __wrap_pthread_join(pthread_t worker, void **out) {
+    int rc = __real_pthread_join(worker, out);
+#ifdef __linux__
+    // Exercise the failure path only after the host worker has really exited.
+    if (!rc && getenv("FAIL_JOIN")) rc = EINVAL;
+#endif
+    if (rc) atomic_store(&join_failed, true);
+    return rc;
+}
+
 static void *post_one(void *arg) {
     return sem_post((sem_t *)arg) == 0 ? NULL : arg;
 }
