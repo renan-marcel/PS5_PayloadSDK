@@ -11,14 +11,36 @@ pub enum Error {
 
 /// Query direct and flexible memory without treating failed queries as zero.
 pub fn memory() -> Result<MemoryStats, Error> {
+    memory_detailed().map_err(|e| match e {
+        MemoryError::Invalid => Error::Invalid,
+        _ => Error::Unavailable,
+    })
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum MemoryError {
+    ZeroTotal,
+    Size(i64),
+    Ranges,
+    Invalid,
+}
+
+/// Distinguish a zero direct-memory total from size and range query failures.
+pub fn memory_detailed() -> Result<MemoryStats, MemoryError> {
     let mut stats = MemoryStats::default();
-    if !unsafe { ps5_sys::ps5_memory_query(&mut stats) } {
-        return Err(Error::Unavailable);
+    let mut total = 0;
+    if !unsafe { ps5_sys::ps5_memory_query_ex(&mut stats, &mut total) } {
+        return Err(match total {
+            0 => MemoryError::ZeroTotal,
+            n if n < 0 => MemoryError::Size(n),
+            _ => MemoryError::Ranges,
+        });
     }
-    if stats.free_bytes > stats.total_bytes || stats.largest_bytes > stats.free_bytes
+    if total <= 0 || stats.total_bytes != total as u64
+        || stats.free_bytes > stats.total_bytes || stats.largest_bytes > stats.free_bytes
         || (stats.free_ranges == 0) != (stats.free_bytes == 0)
         || (stats.largest_bytes == 0) != (stats.free_bytes == 0) {
-        return Err(Error::Invalid);
+        return Err(MemoryError::Invalid);
     }
     Ok(stats)
 }
@@ -35,4 +57,22 @@ pub fn report(buf: &mut [u8]) -> Result<&str, Error> {
         return Err(Error::Invalid);
     }
     core::str::from_utf8(&buf[..len]).map_err(|_| Error::Invalid)
+}
+
+/// Flexible memory is a separate pool. Availability can change immediately.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct FlexibleMemory {
+    pub configured: usize,
+    pub available: usize,
+}
+
+/// Read both counters in bytes. Zero free bytes is a valid snapshot.
+pub fn flexible_memory() -> Result<FlexibleMemory, Error> {
+    let mut m = FlexibleMemory { configured: 0, available: 0 };
+    if unsafe { ps5_sys::sceKernelConfiguredFlexibleMemorySize(&mut m.configured) } != 0
+        || unsafe { ps5_sys::sceKernelAvailableFlexibleMemorySize(&mut m.available) } != 0 {
+        return Err(Error::Unavailable);
+    }
+    if m.configured == 0 || m.available > m.configured { return Err(Error::Invalid); }
+    Ok(m)
 }

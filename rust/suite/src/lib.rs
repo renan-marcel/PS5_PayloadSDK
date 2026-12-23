@@ -34,10 +34,18 @@ mod concurrency;
 mod project;
 mod reference;
 mod extension;
+mod telemetry;
+mod paths;
+use telemetry::{Archive, Entry, Mode, Run};
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 extern "C" {
+    fn suite_join_failed() -> bool;
+    fn suite_mode() -> c_int;
+    fn suite_persist() -> c_int;
+    #[cfg(target_os = "linux")]
+    fn suite_begin_step(id: c_int);
     fn suite_quick() -> c_int;
     fn c_check_entry(entry: extern "C" fn(c_int, *mut *mut c_char, *mut *mut c_char) -> c_int) -> i32;
     fn c_check_sum() -> i32;
@@ -74,7 +82,7 @@ unsafe impl GlobalAlloc for CountedHeap {
 
 type Check = Result<(), &'static str>;
 
-fn check(step: usize) -> Check {
+fn check(step: usize, snapshots: &mut extension::Snapshots) -> Check {
     match step {
         1 => (unsafe { c_check_sum() } == 1).then_some(()).ok_or("SUM FAIL"),
         2 => match unsafe { c_check_buffer() } {
@@ -131,7 +139,7 @@ fn check(step: usize) -> Check {
         91..=105 => concurrency::check(step),
         106..=120 => project::check(step),
         121..=135 => reference::check(step),
-        136..=180 => extension::check(step),
+        136..=195 => extension::check(step, snapshots),
         _ => Err("UNKNOWN STEP"),
     }?;
     (LIVE.load(Relaxed) == 0 && BYTES.load(Relaxed) == 0).then_some(()).ok_or("HEAP FAIL FREE")
@@ -277,10 +285,25 @@ const LABELS: &[&str] = &[
     "ONCE INIT OK",
     "ONCE REENTRY OK",
     "SYNC WORKER OK",
+    "BUILD PROFILE OK",
+    "DIRECT CAPABILITY OK",
+    "FLEX CONFIGURED OK",
+    "FLEX AVAILABLE OK",
+    "FLEX CONSISTENCY OK",
+    "FLEX MAP OK",
+    "FLEX UNMAP OK",
+    "FLEX ALIGNMENT OK",
+    "FLEX GROW OK",
+    "FLEX REUSE OK",
+    "FLEX INTEGRITY OK",
+    "FLEX CONCURRENT OK",
+    "CAPABILITY POLICY OK",
+    "MEMORY DIAGNOSTIC OK",
+    "CAPABILITY REPORT OK",
 ];
 
 // Keep output independent of the heap, including during allocation failures.
-const LINE_SIZE: usize = 160;
+const LINE_SIZE: usize = 320;
 struct Line {
     bytes: [u8; LINE_SIZE],
     len: usize,
@@ -307,6 +330,7 @@ struct Report {
     ok: usize,
     failed: usize,
     skipped: usize,
+    unsupported: usize,
     ids: [usize; 5],
 }
 
@@ -327,7 +351,8 @@ impl Report {
         let mut line = Line::new();
         let mode = if quick { "LOTE" } else { "TOTAL" };
         let _ = write!(line, "{} {} | OK {} | FALHAS {} | PULADAS {}",
-            mode, self.ok + self.failed + self.skipped, self.ok, self.failed, self.skipped);
+            mode, self.ok + self.failed + self.skipped + self.unsupported, self.ok, self.failed, self.skipped);
+        if self.unsupported > 0 { let _ = write!(line, " | N/A {}", self.unsupported); }
         if self.failed > 0 {
             let _ = write!(line, " | IDs");
             for id in self.ids.iter().take(self.failed) { let _ = write!(line, " {id:02}"); }
@@ -352,50 +377,122 @@ pub extern "C" fn main(_: c_int, _: *mut *mut c_char, _: *mut *mut c_char) -> c_
     use core::fmt::Write;
     let quick = unsafe { suite_quick() } != 0;
     PEAK.store(BYTES.load(Relaxed), Relaxed);
+    let mut snapshots = extension::Snapshots::new();
     let mut directory = directory::Directory::default();
     let mut tree = directory::Directory::default();
     let mut file_ops = file_ops::FileOps::default();
     let mut passed = [false; LABELS.len() + 1];
     let start = ps5_platform::time::Instant::now().ok();
-    let mut report = Report::default();
+    let first = if quick { LABELS.len() - 15 } else { 0 };
+    let mode = match unsafe { suite_mode() } {
+        1 => Mode::Grouped,
+        2 => Mode::Silent,
+        _ => Mode::Detailed,
+    };
+    let mut entries = [Entry::EMPTY; LABELS.len()];
+    let mut pauses = 0;
     let mut unsafe_to_continue = false;
-    for (i, label) in LABELS.iter().enumerate().skip(if quick { LABELS.len() - 15 } else { 0 }) {
+    for (i, label) in LABELS.iter().enumerate().skip(first) {
         let step = i + 1;
         let blocked = unsafe_to_continue || match step {
             13..=15 | 18..=21 | 53 | 79..=82 => !passed[step - 1],
+            137..=140 => !passed[136] && !snapshots.unsupported,
+            182 => !quick && !passed[136] && !snapshots.unsupported,
+            184..=185 => !passed[183],
+            145..=150 => !passed[144],
             83 => false, // Cleanup is safe even if creation or its notification failed.
             16 => !passed[12], // Still clean up after a failed write, list or rename.
             _ => false,
         };
+        #[cfg(target_os = "linux")]
+        unsafe { suite_begin_step(step as c_int) };
+        let step_start = ps5_platform::time::Instant::now().ok();
         let result = match step {
             _ if blocked => Err("PULADA"),
+            137..=140 if snapshots.unsupported => Err(extension::UNSUPPORTED),
             12..=16 => directory.check(step),
             78..=83 => tree.check(step),
             17..=21 => file_ops.check(step),
-            _ => check(step),
+            _ => check(step, &mut snapshots),
         };
-        // A failed join leaves worker state uncertain. Do not start further tests.
-        if let Err(reason) = result {
-            unsafe_to_continue |= reason.ends_with("FAIL JOIN");
+        let micros = step_start.and_then(|t| t.elapsed().ok())
+            .and_then(|dt| u64::try_from(dt.as_micros()).ok());
+        unsafe_to_continue |= unsafe { suite_join_failed() };
+        // A notification is never a functional prerequisite for later steps.
+        passed[step] = !blocked && result.is_ok();
+        entries[i] = Entry { result, blocked, delivery: "none", micros };
+        if mode == Mode::Detailed || (!blocked && result.is_err() && result != Err(extension::UNSUPPORTED)) {
+            let mut line = Line::new();
+            let _ = write!(line, "[{:02}/{}] {}", step, LABELS.len(), result.err().unwrap_or(label));
+            let sent = if step == 4 { raw_notify(line.text()) } else { notify(line.text()).is_ok() };
+            entries[i].delivery = if sent { "sent" } else { "failed" };
+            if !sent {
+                let mut retry = Line::new();
+                let _ = write!(retry, "[{:02}/{}] {}", step, LABELS.len(), result.err().unwrap_or("NOTIFY FAIL"));
+                raw_notify(retry.text());
+            }
+            if mode == Mode::Detailed {
+                pause();
+                pauses += 1;
+            }
         }
-        let mut line = Line::new();
-        let _ = write!(line, "[{:02}/{}] {}", step, LABELS.len(), result.err().unwrap_or(label));
-        let sent = if step == 4 { raw_notify(line.text()) } else { notify(line.text()).is_ok() };
-        if !sent {
-            let mut retry = Line::new();
-            let _ = write!(retry, "[{:02}/{}] {}", step, LABELS.len(), result.err().unwrap_or("NOTIFY FAIL"));
-            raw_notify(retry.text());
+        if mode == Mode::Grouped && (step % 15 == 0 || step == LABELS.len()) {
+            let begin = first.max(i - i % 15);
+            let group = telemetry::totals(&entries[..step], begin);
+            let mut line = Line::new();
+            let _ = write!(line, "[{}-{}/{}] OK {} | FALHAS {} | PULADAS {}",
+                begin + 1, step, LABELS.len(), group.ok, group.failed, group.skipped);
+            if group.unsupported > 0 { let _ = write!(line, " | N/A {}", group.unsupported); }
+            // The first group carries the raw SDK notification exercised by step 4.
+            let raw = begin == 0;
+            let sent = if raw { raw_notify(line.text()) } else { notify(line.text()).is_ok() };
+            let target = if raw { 3 } else { i };
+            if !sent {
+                entries[target].delivery = "failed";
+                raw_notify("GROUP NOTIFY FAIL");
+            } else if entries[target].delivery == "none" {
+                entries[target].delivery = "group";
+            }
+            pause();
+            pauses += 1;
         }
-        passed[step] = !blocked && result.is_ok() && sent;
-        report.record(step, blocked, passed[step]);
-        pause();
     }
     let elapsed = start.and_then(|t| t.elapsed().ok()).map(|d| d.as_millis());
-    let summary = report.render(quick, elapsed, PEAK.load(Relaxed));
-    if notify(summary.text()).is_err() && !raw_notify(summary.text()) && report.failed == 0 {
-        return (LABELS.len() + 1) as c_int;
+    let peak = PEAK.load(Relaxed);
+    let persist = unsafe { suite_persist() } != 0;
+    let archive = if persist { Archive::create() } else { None };
+    let render = |report: &Report| {
+        let mut text = report.render(quick, elapsed, peak);
+        if persist {
+            let _ = write!(text, " | ");
+            let _ = snapshots.describe(&mut text);
+        }
+        if let Some(log) = &archive { let _ = write!(text, " | REF {}", log.id()); }
+        text
+    };
+    let mut report = telemetry::totals(&entries, first);
+    let summary = render(&report);
+    // Silent full runs use their single summary for the raw step-4 call.
+    let raw = mode == Mode::Silent && !quick;
+    let sent = if raw { raw_notify(summary.text()) } else { notify(summary.text()).is_ok() };
+    if raw {
+        entries[3].delivery = if sent { "summary" } else { "failed" };
+        if !sent { report = telemetry::totals(&entries, first); }
     }
-    report.ids[0] as c_int
+    let summary_delivery = if sent { "sent" }
+        else if raw_notify(render(&report).text()) { "retry" }
+        else { "failed" };
+    let saved = match archive {
+        Some(log) => log.commit(Run {
+            entries: &entries, first, mode, elapsed, pauses, peak, summary_delivery,
+        }).is_ok(),
+        None => !persist,
+    };
+    if !saved { raw_notify("REPORT FAIL SAVE"); }
+    if report.failed > 0 { return report.ids[0] as c_int; }
+    if summary_delivery == "failed" { return (LABELS.len() + 1) as c_int; }
+    if !saved { return (LABELS.len() + 2) as c_int; }
+    0
 }
 
 #[panic_handler]

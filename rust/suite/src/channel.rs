@@ -8,41 +8,35 @@ const MESSAGES: usize = 64;
 static SLOT: AtomicUsize = AtomicUsize::new(0);
 static STOP: AtomicBool = AtomicBool::new(false);
 
-fn wait(budget: &mut usize) -> bool {
-    if *budget == 0 || STOP.load(Acquire) {
-        return false;
-    }
-    *budget -= 1;
-    unsafe { ps5_sys::usleep(1000) };
-    true
-}
+const LIMIT: core::time::Duration = core::time::Duration::from_secs(3);
 
 extern "C" fn produce(_: *mut c_void) -> *mut c_void {
-    let mut budget = 3000;
-    for value in 1..=MESSAGES {
-        while SLOT.compare_exchange(0, value, Release, Relaxed).is_err() {
-            if !wait(&mut budget) {
-                STOP.store(true, Release);
-                return null_mut();
-            }
+    let mut value = 1;
+    let sent = ps5_platform::thread::wait_until(LIMIT, || {
+        if STOP.load(Acquire) { return Some(false); }
+        while value <= MESSAGES {
+            SLOT.compare_exchange(0, value, Release, Relaxed).ok()?;
+            value += 1;
         }
-    }
+        Some(true)
+    });
+    if sent != Ok(Some(true)) { STOP.store(true, Release); }
     null_mut()
 }
 
 fn consume() -> super::Check {
-    let mut budget = 3000;
-    for expected in 1..=MESSAGES {
-        loop {
+    let mut expected = 1;
+    ps5_platform::thread::wait_until(LIMIT, || {
+        while expected <= MESSAGES {
             match SLOT.swap(0, Acquire) {
-                0 if wait(&mut budget) => continue,
-                0 => return Err("CHANNEL FAIL TIMEOUT"),
-                n if n == expected => break,
-                _ => return Err("CHANNEL FAIL ORDER"),
+                0 if STOP.load(Acquire) => return Some(Err("CHANNEL FAIL TIMEOUT")),
+                0 => return None,
+                n if n == expected => expected += 1,
+                _ => return Some(Err("CHANNEL FAIL ORDER")),
             }
         }
-    }
-    Ok(())
+        Some(Ok(()))
+    }).map_err(|_| "CHANNEL FAIL CLOCK")?.ok_or("CHANNEL FAIL TIMEOUT")?
 }
 
 pub fn check() -> super::Check {

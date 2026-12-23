@@ -5,10 +5,18 @@
 bool
 ps5_memory_query(struct ps5_memory_stats *stats)
 {
+   return ps5_memory_query_ex(stats, NULL);
+}
+
+bool
+ps5_memory_query_ex(struct ps5_memory_stats *stats, int64_t *raw_total)
+{
    if (!stats)
       return false;
    memset(stats, 0, sizeof(*stats));
    const int64_t total = sceKernelGetDirectMemorySize();
+   if (raw_total)
+      *raw_total = total;
    if (total <= 0)
       return false;
    stats->total_bytes = (uint64_t)total;

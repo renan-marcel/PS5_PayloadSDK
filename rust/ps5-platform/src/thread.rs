@@ -1,5 +1,30 @@
 //! Joinable workers with no borrowed stack state.
-use core::{ffi::c_void, mem::MaybeUninit, ptr};
+use core::{ffi::c_void, mem::MaybeUninit, ptr, time::Duration};
+use crate::time;
+
+/// Poll immediately, even for a zero limit. Use short spins and then sleep
+/// for increasing intervals. None means the deadline elapsed. The predicate
+/// must not block and can run to completion once started.
+pub fn wait_until<T>(limit: Duration, mut poll: impl FnMut() -> Option<T>)
+    -> Result<Option<T>, time::Error>
+{
+    let start = time::Instant::now()?;
+    let mut spins = 1;
+    let mut delay = Duration::from_micros(50);
+    loop {
+        if let Some(value) = poll() { return Ok(Some(value)); }
+        let elapsed = start.elapsed()?;
+        if elapsed >= limit { return Ok(None); }
+        if spins <= 128 {
+            for _ in 0..spins { core::hint::spin_loop(); }
+            spins *= 2;
+        } else {
+            time::sleep(delay.min(limit - elapsed))?;
+            delay = (delay * 2).min(Duration::from_millis(1));
+        }
+        if start.elapsed()? >= limit { return Ok(None); }
+    }
+}
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Error {
@@ -54,6 +79,18 @@ impl Drop for Worker {
 mod tests {
     use super::*;
     use core::sync::atomic::{AtomicUsize, Ordering::SeqCst};
+
+    #[test]
+    fn deadlines() {
+        let mut calls = 0;
+        assert_eq!(wait_until::<()>(Duration::ZERO, || { calls += 1; None }), Ok(None));
+        assert_eq!(calls, 1);
+        assert_eq!(wait_until(Duration::ZERO, || Some(42)), Ok(Some(42)));
+        let start = time::Instant::now().unwrap();
+        let limit = Duration::from_millis(3);
+        assert_eq!(wait_until::<()>(limit, || None), Ok(None));
+        assert!(start.elapsed().unwrap() >= limit);
+    }
 
     #[test]
     fn explicit_and_implicit_join() {

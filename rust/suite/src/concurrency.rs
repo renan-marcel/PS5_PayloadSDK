@@ -67,12 +67,9 @@ pub fn check(step: usize) -> Check {
             static MAIL: Channel<1> = Channel::new();
             static STOPPED: AtomicBool = AtomicBool::new(false);
             let worker = start(&|| { STOPPED.store(MAIL.recv_timeout(WAIT) == Err(Closed), Release); })?;
-            for _ in 0..100 {
-                if MAIL.try_close().is_ok() { break; }
-                let _ = time::sleep(Duration::from_millis(1));
-            }
+            let closed = ps5_platform::thread::wait_until(Duration::from_millis(100), || MAIL.try_close().ok());
             finish(worker)?;
-            STOPPED.load(Acquire)
+            matches!(closed, Ok(Some(_))) && STOPPED.load(Acquire)
         }
         104 => {
             static MAIL: Channel<2> = Channel::new();

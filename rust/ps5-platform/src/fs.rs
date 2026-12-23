@@ -24,8 +24,17 @@ pub enum Error {
 pub struct TempFile(c_int);
 
 impl TempFile {
+    /// A payload writes to /user/temp. A title's sandbox has no such folder, so
+    /// its download data and then its own folder are tried.
     pub fn new() -> Result<Self, Error> {
-        Self::create(*b"/user/temp/rust-sdk-XXXXXX\0")
+        match Self::create(*b"/user/temp/rust-sdk-XXXXXX\0") {
+            Err(Error::Create) => {}
+            result => return result,
+        }
+        match Self::create(*b"/download0/rust-sdk-XXXXXX\0") {
+            Err(Error::Create) => Self::create(*b"/app0/rust-sdk-XXXXXX\0"),
+            result => result,
+        }
     }
 
     fn create<const N: usize>(mut name: [u8; N]) -> Result<Self, Error> {

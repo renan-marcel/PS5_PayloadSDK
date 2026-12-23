@@ -4,7 +4,7 @@ notify Envia message em UTF-8 com até 3074 bytes e sem NUL. Valida o tamanho pr
 fs.Error Create e Unlink distinguem as fases de criação. Write inclui truncamento. Seek cobre posição inválida. Read indica falha de leitura e UnexpectedEof indica dados insuficientes. Close indica erro ao fechar.
 valid_component Valida um único nome de até max_bytes bytes. Rejeita vazio, ponto, dois pontos consecutivos como nome completo, barra e NUL. Não resolve caminhos.
 TempFile Possui um descritor privado. O nome é removido logo após abrir. Mover o valor transfere a responsabilidade de fechamento.
-TempFile::new Cria um arquivo em /user/temp usando mkstemp e remove a entrada com unlink. Se a remoção falhar, fecha o descritor e devolve Unlink.
+TempFile::new Cria um arquivo com mkstemp em /user/temp ou, em um título, em /download0 ou /app0, e remove a entrada com unlink. Se a remoção falhar, fecha o descritor e devolve Unlink.
 TempFile::write_all Grava data na posição atual até consumir a fatia. Sem progresso ou com falha, retorna Write. Um prefixo já pode estar gravado.
 TempFile::rewind Posiciona no byte zero. Preserva o conteúdo e pode retornar Seek.
 TempFile::position Consulta a posição em bytes sem alterar o cursor. Um resultado negativo gera Seek.
@@ -70,6 +70,8 @@ Mode Tipo do argumento de permissões de mkdir segundo a ABI de cada alvo.
 open Abre path com flags e devolve um descritor ou -1. Ao criar, forneça também as permissões promovidas a int.
 mkdir Cria o diretório path com as permissões mode sujeitas à máscara do processo. Retorna zero ou -1.
 diagnostics.Error Unavailable sinaliza falha da consulta. Invalid indica contadores inconsistentes ou texto inválido. TooSmall informa a capacidade necessária incluindo o NUL.
+MemoryError ZeroTotal indica total zero. Size preserva o valor negativo da leitura. Ranges indica falha ao consultar faixas após obter total positivo. Invalid sinaliza contadores inconsistentes.
+memory_detailed Consulta os contadores de memória uma vez e retorna MemoryStats ou MemoryError. O total não é estimado quando indisponível.
 memory Obtém MemoryStats. O maior intervalo livre limita uma alocação contígua naquele instante. A consulta não reserva memória. O valor de memória flexível pode ser zero quando indisponível.
 report Formata os contadores em buf e empresta o texto UTF-8 sem o NUL. Um buffer vazio permite consultar o tamanho por TooSmall. Descarte o conteúdo em caso de erro.
 PathError Identifica falhas ao abrir, criar, renomear ou remover um caminho.
@@ -120,3 +122,13 @@ Once Controla uma inicialização única. Um pânico deixa a inicialização inc
 Once::new Cria o controle ainda sem inicialização.
 Once::try_call_once Executa init uma vez. Retorna false se outra chamada iniciou ou terminou.
 Once::is_completed Confirma que a inicialização retornou e publicou suas alterações.
+try_resize_buffer Requer alloc. Preserva o prefixo, zera bytes reexpostos e mantém a capacidade ao reduzir. Se a reserva falhar, o vetor permanece íntegro.
+wait_until Chama poll imediatamente, mesmo com prazo zero. Some encerra a espera e None pede nova tentativa. Retorna Ok(None) ao expirar ou Err em falha do relógio ou da pausa. Use uma função curta e não bloqueante.
+Mutex::lock_timeout Tenta adquirir o mutex por até limit. Retorna a guarda em Some, None ao expirar ou erro de temporização. Solte a guarda para liberar.
+Semaphore::acquire_timeout Tenta obter uma permissão até o prazo. Retorna None ao expirar ou erro de temporização. Descarte a permissão para devolvê-la.
+Condvar::wait_changed_timeout Solte o mutex após obter snapshot. Retorna true se observar nova geração, false ao expirar ou erro de temporização. Readquira o mutex e confira a condição.
+Barrier::wait_ready_timeout Aguarda todas as chegadas sem registrar uma chegada. Retorna true quando pronta, false ao expirar ou erro de temporização. Preserva as chegadas registradas.
+FlexibleMemory Valores em bytes. configured informa o limite configurado e available informa o espaço disponível no instante da consulta.
+flexible_memory Consulta a memória flexível separadamente da direta. Retorna Unavailable quando uma leitura falha e Invalid se o limite é zero ou a disponibilidade excede o limite.
+sceKernelConfiguredFlexibleMemorySize Grava a capacidade de memória flexível em bytes no ponteiro válido configured. Zero indica sucesso.
+sceKernelAvailableFlexibleMemorySize Grava os bytes livres de memória flexível no ponteiro válido available. Zero indica sucesso.

@@ -53,13 +53,41 @@ void ps5_heap_trim(void) {
 struct request { unsigned char reserved[45]; char message[3075]; };
 #ifdef SUITE
 #include <pthread.h>
-bool ps5_memory_query(struct ps5_memory_stats *out) {
-    if (notified == 135 && getenv("FAIL_MEMORY")) return false;
+#include <errno.h>
+#include <stdarg.h>
+int __real_open(const char *, int, ...);
+int __wrap_open(const char *path, int flags, ...) {
+    if (notified == 161 && getenv("MISSING_ERROR")) {
+        errno = !strcmp(getenv("MISSING_ERROR"), "io") ? EIO : EACCES;
+        return -1;
+    }
+    if (!(flags & O_CREAT)) return __real_open(path, flags);
+    va_list args;
+    va_start(args, flags);
+    int mode = va_arg(args, int);
+    va_end(args);
+    return __real_open(path, flags, mode);
+}
+int32_t sceKernelConfiguredFlexibleMemorySize(size_t *n) {
+    *n = 8u << 20;
+    return getenv("FAIL_FLEX") ? -1 : 0;
+}
+int32_t sceKernelAvailableFlexibleMemorySize(size_t *n) {
+    *n = getenv("BAD_FLEX") ? (9u << 20) : (4u << 20);
+    return 0;
+}
+bool ps5_memory_query_ex(struct ps5_memory_stats *out, int64_t *raw_total) {
+    static unsigned memory_reads;
+    if (++memory_reads != 1) abort();
+    *raw_total = getenv("ZERO_TOTAL") ? 0 : getenv("FAIL_SIZE") ? -1 : 131072;
+    if (*raw_total <= 0 || getenv("FAIL_MEMORY")) return false;
     *out = (struct ps5_memory_stats){ 131072, 65536, 32768, 16384, 2 };
-    if (notified == 138 && getenv("INVALID_MEMORY")) out->largest_bytes = 65537;
+    if (notified == 135 && getenv("INVALID_MEMORY")) out->largest_bytes = 65537;
     return true;
 }
 int ps5_platform_report(char *line, size_t size) {
+    static unsigned full_reports;
+    if (size == 320 && ++full_reports != 1) abort();
     if (notified == 143 && getenv("INVALID_REPORT")) {
         line[0] = (char)0xff;
         line[1] = 0;
@@ -84,7 +112,7 @@ int __real_pthread_create(pthread_t *, const pthread_attr_t *, void *(*)(void *)
 int __wrap_pthread_create(pthread_t *id, const pthread_attr_t *attr,
                           void *(*start)(void *), void *arg) {
     static unsigned created, producers;
-    if (getenv("FAIL_SYNC_WORKER")) return 11;
+    if (notified == 179 && getenv("FAIL_SYNC_WORKER")) return 11;
     if (notified == 120 && getenv("FAIL_REF_WORKER")) return 11;
     if (notified == 103 && getenv("FAIL_SECOND") && ++producers == 2) return 11;
     if (notified == 57 && getenv("FAIL_WORKER") && ++created == 3) return 11;
@@ -93,7 +121,16 @@ int __wrap_pthread_create(pthread_t *id, const pthread_attr_t *attr,
     if (notified == 35 && getenv("FAIL_SYNC")) return 11;
     return __real_pthread_create(id, attr, start, arg);
 }
-static unsigned pauses;
+static unsigned pauses, emitted;
+int suite_mode(void);
+// Failure injection targets logical steps, independent of the UI cadence.
+void suite_begin_step(int id) { notified = id - 1; }
+
+int __real_rename(const char *from, const char *to);
+int __wrap_rename(const char *from, const char *to) {
+    if (getenv("FAIL_SAVE") && strstr(to, "/report.csv")) { errno = ENOSPC; return -1; }
+    return __real_rename(from, to);
+}
 int __real_usleep(unsigned);
 int __wrap_usleep(unsigned micros) {
     if (micros != 500000) return __real_usleep(micros);
@@ -101,11 +138,21 @@ int __wrap_usleep(unsigned micros) {
     return 0;
 }
 int sceKernelSendNotificationRequest(int a, struct request *r, size_t size, int b) {
-    if (a || b || !r || size != sizeof *r || live || pauses != 8u * notified) abort();
-    if (getenv("FAIL_NOTIFY") && !strcmp(r->message, "[04/180] PS5-SYS OK")) return -1;
-    if (getenv("FAIL_VERSION") && !strcmp(r->message, "[61/180] VERSION OK")) return -1;
+    if (a || b || !r || size != sizeof *r || live) abort();
+    int mode = suite_mode();
+    if (!mode && pauses != 8u * emitted && strcmp(r->message, "REPORT FAIL SAVE")) abort();
+    if (mode && (!strncmp(r->message, "TOTAL ", 6) || !strncmp(r->message, "LOTE ", 5))) {
+        unsigned expected = mode == 1 ? (getenv("QUICK") ? 1 : 13) : 0;
+        if (pauses != 8u * expected) abort();
+    }
+    if (getenv("MISS_GROUP") && !strncmp(r->message, "[1-15/", 6)) return -1;
+    if (getenv("MISS_RAW_SUMMARY") && !strncmp(r->message, "TOTAL 195 | OK 195 ", 19)) return -1;
+    const char *miss = getenv("MISS");
+    if (miss && notified + 1 == atoi(miss) && strstr(r->message, " OK")) return -1;
+    if (getenv("FAIL_NOTIFY") && !strcmp(r->message, "[04/195] PS5-SYS OK")) return -1;
+    if (getenv("FAIL_VERSION") && !strcmp(r->message, "[61/195] VERSION OK")) return -1;
     if (getenv("FAIL_SUMMARY") && !strncmp(r->message, "LOTE ", 5)) return -1;
-    ++notified;
+    ++emitted;
     puts(r->message);
     return 0;
 }

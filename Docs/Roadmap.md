@@ -1,6 +1,6 @@
 # Roadmap do SDK Rust para PS5
 
-A [v1.2.0](releases/v1.2.0.md) permite criar um projeto Rust `no_std`, compilar com Docker e validar o aplicativo no console. A numeração acompanha o workspace Rust. O SDK C de base segue a versão upstream v0.45. Para começar, consulte os [primeiros passos](Inicio.md).
+A [v1.7.0](releases/v1.7.0.md) permite criar um projeto Rust `no_std`, compilar com Docker e validar o aplicativo no console. A numeração acompanha o workspace Rust. O SDK C de base segue a versão upstream v0.45. Para começar, consulte os [primeiros passos](Inicio.md).
 
 ## Entregas até a v0.3.0
 
@@ -32,8 +32,9 @@ Nesta fase, apenas a [v0.3.0](https://github.com/renan-marcel/PS5_PayloadSDK/rel
 | 136–150 | Consulta de memória e relatório da plataforma |
 | 151–165 | Arquivos persistentes e diretórios privados |
 | 166–180 | Sincronização em Rust e acesso compartilhado entre threads |
+| 181–195 | Perfil de execução, memória flexível e diagnóstico de capacidades |
 
-Os três últimos lotes pertencem à v1.2.0-dev. Em 23/12/2026, o usuário confirmou na TV a aprovação das 180 etapas no PS5 com firmware 13.60 (commit `2c9737b`).
+Os lotes 136–180 pertencem à v1.2.0-dev e o último à v1.6.0-dev. Em 23/12/2026, o usuário confirmou na TV a aprovação das 180 etapas no PS5 com firmware 13.60 (commit `2c9737b`).
 
 O usuário confirmou 75/75 no PS5 com a v0.4.0-dev (4edd0a0), incluindo a integração ampliada da etapa 60. Consulte o [guia](Rust.md) e as [notas da versão estável](releases/v1.0.0.md).
 
@@ -64,5 +65,6 @@ Os testes funcionais foram organizados em lotes de 15. A partir da v0.9.0, o foc
 | v1.0.0 | Estável | Versão estável com API versionada, política de compatibilidade, guia de migração, exemplos, documentação e resultados de validação. |
 | [v1.1.0](releases/v1.1.0.md) | Estável | Catálogo de 25 exemplos Rust, validação no host e pacote de exemplos com hashes. |
 | [v1.2.0](releases/v1.2.0.md) | Estável | Diagnósticos, arquivos persistentes e sincronização. Suíte de 180 etapas. |
+| [v1.7.0](releases/v1.7.0.md) | Estável | Suíte de 195 etapas aprovada em título nativo, relatórios CSV e perfis de execução. |
 
 Para cada lote, manter um único `C:\Dev\output\suite.elf`, execução rápida do lote novo, execução completa para regressão e resumo com sucessos, falhas e etapas puladas. Registrar separadamente os resultados do Docker e do console. O suporte integral à biblioteca padrão Rust e a publicação no crates.io ficam fora deste plano.

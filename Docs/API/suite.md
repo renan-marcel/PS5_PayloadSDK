@@ -59,7 +59,7 @@ struct CountedHeap;
 
 Alocador da suíte que delega a Ps5Heap e mede blocos vivos, bytes em uso e pico com contadores atômicos.
 
-[Fonte · rust/suite/src/lib.rs L51](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/lib.rs#L51)
+[Fonte · rust/suite/src/lib.rs L59](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/lib.rs#L59)
 
 ### `Line`
 
@@ -72,7 +72,7 @@ struct Line {
 
 Linha de relatório com armazenamento fixo `bytes` e comprimento `len` em `bytes`.
 
-[Fonte · rust/suite/src/lib.rs L284](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/lib.rs#L284)
+[Fonte · rust/suite/src/lib.rs L307](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/lib.rs#L307)
 
 ### `Report`
 
@@ -81,13 +81,14 @@ struct Report {
     ok: usize,
     failed: usize,
     skipped: usize,
+    unsupported: usize,
     ids: [usize; 5],
 }
 ```
 
 Contabiliza acertos em `ok`, falhas em `failed` e etapas puladas em `skipped`. `ids` guarda os primeiros cinco números de falha.
 
-[Fonte · rust/suite/src/lib.rs L306](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/lib.rs#L306)
+[Fonte · rust/suite/src/lib.rs L329](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/lib.rs#L329)
 
 ### `CountedHeap::alloc`
 
@@ -97,7 +98,7 @@ unsafe fn alloc(&self, layout: Layout) -> *mut u8
 
 Encaminha `layout` e atualiza LIVE, BYTES e PEAK somente se obtiver um bloco.
 
-[Fonte · rust/suite/src/lib.rs L57](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/lib.rs#L57)
+[Fonte · rust/suite/src/lib.rs L65](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/lib.rs#L65)
 
 ### `CountedHeap::dealloc`
 
@@ -107,7 +108,7 @@ unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout)
 
 Desconta o tamanho do `layout`, devolve `ptr` à plataforma e reduz o número de blocos vivos.
 
-[Fonte · rust/suite/src/lib.rs L67](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/lib.rs#L67)
+[Fonte · rust/suite/src/lib.rs L75](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/lib.rs#L75)
 
 ### `Line::new`
 
@@ -117,7 +118,7 @@ fn new() -> Self
 
 Zera o armazenamento e começa com comprimento zero.
 
-[Fonte · rust/suite/src/lib.rs L290](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/lib.rs#L290)
+[Fonte · rust/suite/src/lib.rs L313](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/lib.rs#L313)
 
 ### `Line::text`
 
@@ -127,7 +128,7 @@ fn text(&self) -> &str
 
 Retorna a parte preenchida como UTF-8 ou o texto REPORT FAIL em caso de inconsistência.
 
-[Fonte · rust/suite/src/lib.rs L291](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/lib.rs#L291)
+[Fonte · rust/suite/src/lib.rs L314](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/lib.rs#L314)
 
 ### `Line::write_str`
 
@@ -137,7 +138,7 @@ fn write_str(&mut self, s: &str) -> core::fmt::Result
 
 Acrescenta s e atualiza len em sucesso. Devolve erro se faltar espaço.
 
-[Fonte · rust/suite/src/lib.rs L297](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/lib.rs#L297)
+[Fonte · rust/suite/src/lib.rs L320](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/lib.rs#L320)
 
 ### `Report::record`
 
@@ -147,7 +148,7 @@ fn record(&mut self, step: usize, blocked: bool, success: bool)
 
 Registra `step` como pulada quando `blocked`, caso contrário usa `success` para classificar a etapa. Falhas além das cinco primeiras continuam no total.
 
-[Fonte · rust/suite/src/lib.rs L314](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/lib.rs#L314)
+[Fonte · rust/suite/src/lib.rs L338](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/lib.rs#L338)
 
 ### `Report::render`
 
@@ -157,7 +158,7 @@ fn render(&self, quick: bool, elapsed_ms: Option<u128>, peak: usize) -> Line
 
 Gera `Line` com modo de lote ou total conforme `quick`. Inclui contagens, versão, `elapsed_ms` ou N/D e pico `peak` em bytes.
 
-[Fonte · rust/suite/src/lib.rs L325](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/lib.rs#L325)
+[Fonte · rust/suite/src/lib.rs L349](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/lib.rs#L349)
 
 ## rust/suite/src/directory.rs
 
@@ -165,27 +166,36 @@ Gera `Line` com modo de lote ou total conforme `quick`. Inclui contagens, versã
 
 ```rust
 pub struct Directory {
-    path: [u8; N + 3],
-    active: bool,
+    path: Option<Path>,
     owned: [bool; 3],
     subdir: bool,
     moved: bool,
 }
 ```
 
-`path` identifica a pasta temporária. `active`, `owned`, `subdir` e `moved` rastreiam quais recursos a suíte deve remover.
+`path` guarda a pasta temporária enquanto ela existe. `owned`, `subdir` e `moved` rastreiam quais recursos a suíte deve remover.
 
-[Fonte · rust/suite/src/directory.rs L16](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/directory.rs#L16)
+[Fonte · rust/suite/src/directory.rs L14](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/directory.rs#L14)
+
+### `Directory::join`
+
+```rust
+fn join(&self, tail: &[u8]) -> Result<Path, &'static str>
+```
+
+Acrescenta `tail` ao diretório atual. Falha se a pasta não existir ou o caminho exceder o limite.
+
+[Fonte · rust/suite/src/directory.rs L22](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/directory.rs#L22)
 
 ### `Directory::child`
 
 ```rust
-fn child(&self, index: usize) -> [u8; N + 3]
+fn child(&self, index: usize) -> Result<Path, &'static str>
 ```
 
 Deriva o caminho de um filho pelo índice acrescentando uma letra ao diretório atual.
 
-[Fonte · rust/suite/src/directory.rs L25](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/directory.rs#L25)
+[Fonte · rust/suite/src/directory.rs L26](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/directory.rs#L26)
 
 ### `Directory::create`
 
@@ -193,9 +203,9 @@ Deriva o caminho de um filho pelo índice acrescentando uma letra ao diretório 
 fn create(&mut self) -> Check
 ```
 
-Cria pasta temporária e registra em active se a operação teve sucesso.
+Cria pasta temporária na raiz do perfil e guarda o caminho em path se a operação teve sucesso.
 
-[Fonte · rust/suite/src/directory.rs L32](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/directory.rs#L32)
+[Fonte · rust/suite/src/directory.rs L30](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/directory.rs#L30)
 
 ### `Directory::transfer`
 
@@ -205,17 +215,17 @@ fn transfer(&mut self, index: usize, data: &[u8], create: bool) -> Check
 
 Seleciona o filho por `index` e delega a leitura ou escrita de `data` segundo `create`.
 
-[Fonte · rust/suite/src/directory.rs L39](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/directory.rs#L39)
+[Fonte · rust/suite/src/directory.rs L35](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/directory.rs#L35)
 
 ### `Directory::transfer_path`
 
 ```rust
-fn transfer_path(&mut self, path: &[u8], index: usize, data: &[u8], create: bool) -> Check
+fn transfer_path(&mut self, path: &Path, index: usize, data: &[u8], create: bool) -> Check
 ```
 
-Valida o terminador de `path` e o limite de 16 bytes de `data` antes da operação. Registra a propriedade pelo índice.
+Valida o limite de 16 bytes de `data` antes da operação. Registra a propriedade pelo índice.
 
-[Fonte · rust/suite/src/directory.rs L44](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/directory.rs#L44)
+[Fonte · rust/suite/src/directory.rs L40](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/directory.rs#L40)
 
 ### `Directory::entries`
 
@@ -225,17 +235,17 @@ fn entries(&self, expected: c_int) -> Check
 
 Compara a contagem de entradas com `expected`.
 
-[Fonte · rust/suite/src/directory.rs L68](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/directory.rs#L68)
+[Fonte · rust/suite/src/directory.rs L64](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/directory.rs#L64)
 
 ### `Directory::nested`
 
 ```rust
-fn nested(&self) -> [u8; N + 5]
+fn nested(&self) -> Result<Path, &'static str>
 ```
 
 Calcula o caminho do arquivo de teste na subpasta.
 
-[Fonte · rust/suite/src/directory.rs L74](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/directory.rs#L74)
+[Fonte · rust/suite/src/directory.rs L71](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/directory.rs#L71)
 
 ### `Directory::check`
 
@@ -245,7 +255,7 @@ pub fn check(&mut self, step: usize) -> Check
 
 Executa a verificação de diretório da etapa `step`. Depende do estado das etapas anteriores.
 
-[Fonte · rust/suite/src/directory.rs L81](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/directory.rs#L81)
+[Fonte · rust/suite/src/directory.rs L73](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/directory.rs#L73)
 
 ### `Directory::cleanup`
 
@@ -255,7 +265,7 @@ fn cleanup(&mut self) -> Check
 
 Remove os itens de teste ainda pertencentes ao contexto e relata erros de limpeza.
 
-[Fonte · rust/suite/src/directory.rs L130](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/directory.rs#L130)
+[Fonte · rust/suite/src/directory.rs L122](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/directory.rs#L122)
 
 ### `Directory::drop`
 
@@ -265,7 +275,7 @@ fn drop(&mut self)
 
 Tenta limpar os recursos ao sair do escopo sem propagar erros.
 
-[Fonte · rust/suite/src/directory.rs L154](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/directory.rs#L154)
+[Fonte · rust/suite/src/directory.rs L146](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/directory.rs#L146)
 
 ## rust/suite/src/file_ops.rs
 

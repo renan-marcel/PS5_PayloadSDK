@@ -10,9 +10,21 @@ pub struct Ps5Heap;
 #[cfg(any(feature = "alloc", test))]
 pub fn try_buffer(len: usize) -> Result<alloc::vec::Vec<u8>, alloc::collections::TryReserveError> {
     let mut data = alloc::vec::Vec::new();
-    data.try_reserve_exact(len)?;
-    data.resize(len, 0);
+    try_resize_buffer(&mut data, len)?;
     Ok(data)
+}
+
+/// Keep the common prefix and zero newly exposed bytes. Reuse capacity on
+/// shrink and regrowth. If reservation fails, leave length and contents intact.
+#[cfg(any(feature = "alloc", test))]
+pub fn try_resize_buffer(data: &mut alloc::vec::Vec<u8>, len: usize)
+    -> Result<(), alloc::collections::TryReserveError>
+{
+    if len > data.capacity() {
+        data.try_reserve_exact(len - data.len())?;
+    }
+    data.resize(len, 0);
+    Ok(())
 }
 
 #[cfg(any(feature = "alloc", test))]
@@ -22,6 +34,17 @@ extern crate alloc;
 fn fallible_buffer() {
     assert_eq!(try_buffer(4).unwrap(), [0; 4]);
     assert!(try_buffer(usize::MAX).is_err());
+    let mut data = try_buffer(1024).unwrap();
+    data.fill(9);
+    let storage = data.as_ptr();
+    try_resize_buffer(&mut data, 2).unwrap();
+    try_resize_buffer(&mut data, 1024).unwrap();
+    assert_eq!(data.as_ptr(), storage);
+    assert_eq!(&data[..2], &[9, 9]);
+    assert!(data[2..].iter().all(|&v| v == 0));
+    assert!(try_resize_buffer(&mut data, usize::MAX).is_err());
+    assert_eq!(data.len(), 1024);
+    assert_eq!(data[0], 9);
 }
 
 // The SDK provides locked arenas and accepts cross-thread frees. The default

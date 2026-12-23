@@ -50,7 +50,12 @@ const pages = [
   ['Introdução','plataforma','SDK C e C++','Docs/Plataforma.md'],
   ['Rust','rust','Projetos em Rust','Docs/Rust.md',guide],
   ['Rust','exemplos','25 exemplos Rust','rust/samples/README.md'],
-  ['Rust','testes','Suíte de 180 testes','Docs/Rust.md',tests],
+  ['Rust','confiabilidade','Correções da v1.2.1','Docs/Rust-v1.2.1.md'],
+  ['Rust','capacidades','Perfis e memória da v1.6.0','Docs/Rust-v1.6.0.md'],
+  ['Rust','diagnosticos','Diagnósticos da v1.5.0','Docs/Rust-v1.5.0.md'],
+  ['Rust','desempenho','Desempenho da v1.4.0','Docs/Rust-v1.4.0.md'],
+  ['Rust','relatorios','Modos e relatórios da v1.3.0','Docs/Rust-v1.3.0.md'],
+  ['Rust','testes','Suíte de 195 testes','Docs/Rust.md',tests],
   ['Rust','roadmap','Roadmap','Docs/Roadmap.md'],
   ['Rust','historico','Histórico de testes','Docs/Rust.md',historical],
   ['Referência','referencia','Referência do SDK','Docs/Referencia.md'],
@@ -104,15 +109,15 @@ md.renderer.rules.link_open = (tokens,i,opts,env,renderer) => {
   tokens[i].attrSet('href',href)
   return renderer.renderToken(tokens,i,opts)
 }
-const labels = [...tests.matchAll(/^\[(\d+)\/180\] (.+) OK$/gm)]
-if (labels.length!==180 || labels.some((m,i)=>Number(m[1])!==i+1)) throw Error('Lista de testes incompleta')
+const labels = [...tests.matchAll(/^\[(\d+)\/195\] (.+) OK$/gm)]
+if (labels.length!==195 || labels.some((m,i)=>Number(m[1])!==i+1)) throw Error('Lista de testes incompleta')
 const expected = read('docker/rust-test/build.sh')
 for (const [line] of labels) if (!expected.includes('\n'+line+'\n')) throw Error(line)
 const fence = md.renderer.rules.fence
 md.renderer.rules.fence = (tokens,i,o,e,r) => {
   if(e.page.id.startsWith('api-')) return '<pre class="signature"><code>'+esc(tokens[i].content.trimEnd())+'</code></pre>'
-  if (tokens[i].content.startsWith('[01/180]')) {
-    return '<div class="cases"><label>Localizar etapa<input id="filter" type="search" placeholder="Número ou nome do teste"></label><output aria-live="polite">180 etapas</output><ol>'+
+  if (tokens[i].content.startsWith('[01/195]')) {
+    return '<div class="cases"><label>Localizar etapa<input id="filter" type="search" placeholder="Número ou nome do teste"></label><output aria-live="polite">195 etapas</output><ol>'+
       labels.map(([line,n,name])=>`<li id="etapa-${Number(n)}"><b>${n}</b> ${esc(name)} <span>OK</span></li>`).join('')+
       '</ol><pre><code>'+esc(tokens[i].content.trim().split('\n').at(-1))+'</code></pre></div>'
   }
