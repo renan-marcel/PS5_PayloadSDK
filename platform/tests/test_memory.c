@@ -4,8 +4,8 @@
 #include <stdio.h>
 #define UNIT 0x4000
 static const unsigned holes[][2] = {{1,3}, {5,6}, {9,15}};
-static int mode;
-int64_t sceKernelGetDirectMemorySize(void) { return mode == 3 ? -1 : 16 * UNIT; }
+static int mode, reads;
+int64_t sceKernelGetDirectMemorySize(void) { reads++; return mode == 6 ? 0 : mode == 3 ? -1 : 16 * UNIT; }
 int32_t sceKernelAvailableFlexibleMemorySize(size_t *n) { *n = 42; return 0; }
 int32_t sceKernelAvailableDirectMemorySize(int64_t lo, int64_t hi, size_t a, int64_t *at, size_t *n) {
    (void)a; *at = 0; *n = 0;
@@ -31,5 +31,12 @@ int main(void) {
    mode=3; assert(!ps5_memory_query(&s));
    mode=4; assert(!ps5_memory_query(&s));
    assert(!ps5_memory_query(NULL));
+   int64_t total = -42;
+   reads = 0;
+   assert(!ps5_memory_query_ex(NULL, &total) && reads == 0 && total == -42);
+   mode=6; assert(!ps5_memory_query_ex(&s, &total) && total == 0 && reads == 1);
+   mode=3; assert(!ps5_memory_query_ex(&s, &total) && total == -1 && reads == 2);
+   mode=4; assert(!ps5_memory_query_ex(&s, &total) && total == 16*UNIT && reads == 3);
+   mode=0; assert(ps5_memory_query_ex(&s, &total) && total == 16*UNIT && reads == 4);
    puts("memory: fragmented, exhausted, invalid and unavailable snapshots pass");
 }
