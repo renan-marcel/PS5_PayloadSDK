@@ -7,10 +7,10 @@ export function home(repo,version) {
     ['testes','Suíte de testes','Busque uma etapa pelo nome ou número e interprete o resumo.','✓'],
     ['arquitetura','Arquitetura','Localize as bibliotecas, os headers e as ferramentas do SDK.','◇'],
     ['audio','Áudio e microfone','Consulte a API de captura e os limites verificados no console.','≋'],
-    ['v17','Versões e migração','Veja como atualizar para a v1.7.0 e verificar os pacotes da versão.','↗']
+    ['v171','Versões e migração','Veja como atualizar para a v1.7.1 e verificar os pacotes da versão.','↗']
   ]
   return `<section class="hero"><div class="wrap intro"><div>
-    <a class="badge" href="v17.html"><i></i> Rust SDK ${version} <span>·</span> Estável</a>
+    <a class="badge" href="v171.html"><i></i> Rust SDK ${version} <span>·</span> Estável</a>
     <h1>PS5 Payload SDK</h1>
     <p>Desenvolva aplicações homebrew para PS5 em Rust, C e C++. Compile com Docker, consulte as APIs e valide seu projeto com a suíte de 195 testes.</p>
     <div class="actions"><a class="primary" href="inicio.html">Primeiros passos <span>→</span></a><a href="${repo}/releases/tag/${version}">Baixar ${version} ${arrow}</a></div>
@@ -20,7 +20,7 @@ export function home(repo,version) {
   </div>
   <section class="api"><div><h2><a href="referencia.html">Referência do SDK →</a></h2><p>Consulte as interfaces C, C++ e Rust ou abra o Rustdoc ${version}.</p></div>
   <a href="api/ps5_platform/index.html">ps5-platform ${arrow}</a><a href="api/ps5_sys/index.html">ps5-sys ${arrow}</a></section>
-  <section class="status"><h2>Validação no console</h2><p>A suíte da <a href="v17.html">v1.7.0</a> passou nas 195 etapas como título nativo no firmware 13.60. Como payload, passou em 189, com seis indisponíveis. As 135 etapas da <a href="rc.html">v1.0.0-rc.1</a> passaram no PS5. Em uma validação separada, Renan confirmou o funcionamento dos <a href="exemplos.html">25 exemplos Rust</a>. <a href="roadmap.html">Ver histórico →</a></p></section></div>`
+  <section class="status"><h2>Validação no console</h2><p>A suíte da <a href="v171.html">v1.7.1</a> passou nas 195 etapas como título nativo no firmware 13.60. Como payload, passou em 189, com seis indisponíveis. As 135 etapas da <a href="rc.html">v1.0.0-rc.1</a> passaram no PS5. Em uma validação separada, Renan confirmou o funcionamento dos <a href="exemplos.html">25 exemplos Rust</a>. <a href="roadmap.html">Ver histórico →</a></p></section></div>`
 }
 export function layout({p,pages,toc,repo,version,api,esc,next,article}) {
   const isHome=p.id==='index'
@@ -34,7 +34,7 @@ export function layout({p,pages,toc,repo,version,api,esc,next,article}) {
   <title>${esc(p.title)} · PS5 Payload SDK</title><meta name="description" content="${esc(p.title)} — documentação do PS5 Payload SDK para Rust, C e C++.">
   <link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css"><script defer src="app.js"></script></head>
   <body class="${isHome?'home':'doc'}"><a class="skip" href="#main">Ir para o conteúdo</a>
-  <header><div class="wrap bar">${logo}<nav><a href="inicio.html">Guias</a><a href="referencia.html">Referência</a><a href="v17.html">Versões</a></nav>
+  <header><div class="wrap bar">${logo}<nav><a href="inicio.html">Guias</a><a href="referencia.html">Referência</a><a href="v171.html">Versões</a></nav>
   <button class="open" aria-label="Buscar na documentação"><svg viewBox="0 0 24 24" width="18" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><span>Buscar</span><kbd>Ctrl K</kbd></button>
   <a href="${repo}" class="github">GitHub ${arrow}</a><button class="menu" aria-label="Abrir navegação" aria-controls="nav" aria-expanded="false">☰</button></div></header>
   <div class="${isHome?'':'wrap grid'}"><nav id="nav" aria-label="Documentação">${nav}</nav><main id="main">

@@ -7,8 +7,8 @@ import MarkdownIt from 'markdown-it'
 import { layout, home } from './layout.mjs'
 
 const repo = 'https://github.com/renan-marcel/PS5_PayloadSDK'
-const version = 'v1.7.0'
-const digest = 'b65c25b1d782abb7a7f29bcd8abe44fd4bf62f657d12ad6608b3069ae21f9a3f'
+const version = 'v1.7.1'
+const digest = '9f827ecb3a14d8e140e8c824382f63c1c6cdc677512f259a53a19aeeba67494f'
 const cache = '.cache/' + version + '.tar.gz'
 const read = f => readFileSync('../' + f, 'utf8').replaceAll('\r\n','\n')
 const write = (f,data) => writeFileSync('dist/'+f, data)
@@ -66,7 +66,8 @@ const pages = [
   ['Plataforma','medicoes','Medições no console','platform/docs/PROBE.md'],
   ['Plataforma','audio','Áudio do DualSense','platform/docs/DUALSENSE_MICROPHONE.md'],
   ['Plataforma','microfone','Exemplo de captura','samples/microphone_stream/README.md'],
-  ['Versões','v17','v1.7.0 · Estável','Docs/releases/v1.7.0.md'],
+  ['Versões','v171','v1.7.1 · Estável','Docs/releases/v1.7.1.md'],
+  ['Versões','v17','v1.7.0','Docs/releases/v1.7.0.md'],
   ['Versões','v12','v1.2.0','Docs/releases/v1.2.0.md'],
   ['Versões','v11','v1.1.0','Docs/releases/v1.1.0.md'],
   ['Versões','v1','v1.0.0','Docs/releases/v1.0.0.md'],
