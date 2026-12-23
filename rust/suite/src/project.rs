@@ -28,7 +28,12 @@ pub fn check(step: usize) -> crate::Check {
             && run("B", &[1], &mut buf, |s| s == "B | N 1 | SUM 1").is_ok(),
         120 => {
             let mut heap = ps5_platform::heap::try_buffer(buf.len()).map_err(|_| "PROJECT FAIL ALLOC")?;
-            run(name, data, &mut heap, |s| s == expected).is_ok()
+            let address = heap.as_ptr();
+            heap.fill(0xff);
+            ps5_platform::heap::try_resize_buffer(&mut heap, 0).map_err(|_| "PROJECT FAIL SHRINK")?;
+            ps5_platform::heap::try_resize_buffer(&mut heap, buf.len()).map_err(|_| "PROJECT FAIL REUSE")?;
+            heap.as_ptr() == address && heap.iter().all(|&b| b == 0)
+                && run(name, data, &mut heap, |s| s == expected).is_ok()
                 && run(name, data, &mut buf, |s| s == expected).is_ok() && heap[..] == buf
         }
         _ => return Err("PROJECT FAIL STEP"),

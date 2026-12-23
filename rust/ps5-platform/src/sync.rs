@@ -1,4 +1,6 @@
 //! Nonblocking primitives. No scheduler, fairness or poisoning assumptions.
+use crate::{thread, time};
+use core::time::Duration;
 use core::{
     cell::UnsafeCell,
     marker::PhantomData,
@@ -32,6 +34,7 @@ impl<T> RwLock<T> {
     }
 
     pub fn try_write(&self) -> Option<WriteGuard<'_, T>> {
+        if self.state.load(Relaxed) != 0 { return None; }
         self.state.compare_exchange(0, WRITER, Acquire, Relaxed).ok()?;
         Some(WriteGuard(self, PhantomData))
     }
@@ -76,6 +79,11 @@ unsafe impl<T: Send> Sync for Mutex<T> {}
 impl<T> Mutex<T> {
     pub const fn new(value: T) -> Self { Self(RwLock::new(value)) }
 
+    /// None if no exclusive guard could be acquired by the deadline.
+    pub fn lock_timeout(&self, limit: Duration) -> Result<Option<WriteGuard<'_, T>>, time::Error> {
+        thread::wait_until(limit, || self.try_lock())
+    }
+
     pub fn try_lock(&self) -> Option<WriteGuard<'_, T>> { self.0.try_write() }
 }
 
@@ -85,6 +93,11 @@ pub struct Permit<'a>(&'a Semaphore);
 
 impl Semaphore {
     pub const fn new(capacity: usize) -> Self { Self(AtomicUsize::new(capacity)) }
+
+    /// Try immediately and retry with bounded waits until a permit is available.
+    pub fn acquire_timeout(&self, limit: Duration) -> Result<Option<Permit<'_>>, time::Error> {
+        thread::wait_until(limit, || self.try_acquire())
+    }
 
     pub fn try_acquire(&self) -> Option<Permit<'_>> {
         self.0.fetch_update(Acquire, Relaxed, |n| n.checked_sub(1)).ok()?;
@@ -107,6 +120,12 @@ impl Condvar {
 
     pub fn notify_all(&self) { self.0.fetch_add(1, Release); }
 
+    /// Release the mutex before waiting. Recheck the predicate after waking.
+    pub fn wait_changed_timeout(&self, snapshot: usize, limit: Duration) -> Result<bool, time::Error> {
+        thread::wait_until(limit, || (self.snapshot() != snapshot).then_some(()))
+            .map(|v| v.is_some())
+    }
+
     /// Returns false after the spin budget expires. Counter wraps at usize::MAX.
     pub fn wait_changed(&self, snapshot: usize, spins: usize) -> bool {
         for _ in 0..spins {
@@ -126,6 +145,11 @@ impl Barrier {
     /// None for excess arrivals, Some(true) for the last participant.
     pub fn arrive(&self) -> Option<bool> {
         self.0.fetch_update(AcqRel, Acquire, |n| n.checked_sub(1)).ok().map(|n| n == 1)
+    }
+
+    /// Wait without registering another arrival. Timeout does not reset the barrier.
+    pub fn wait_ready_timeout(&self, limit: Duration) -> Result<bool, time::Error> {
+        thread::wait_until(limit, || self.is_ready().then_some(())).map(|v| v.is_some())
     }
 
     pub fn is_ready(&self) -> bool { self.0.load(Acquire) == 0 }
@@ -177,6 +201,36 @@ mod tests {
         });
         assert!(sem.try_acquire().is_some());
         assert!(rw.try_write().is_some());
+    }
+
+    #[test]
+    fn bounded_handoff() {
+        let lock = Mutex::new(5);
+        let sem = Semaphore::new(1);
+        let cv = Condvar::new();
+        let ticket = cv.snapshot();
+        let ready = Barrier::new(1);
+        let short = Duration::from_millis(2);
+        let limit = Duration::from_secs(2);
+        let guard = lock.try_lock().unwrap();
+        let permit = sem.try_acquire().unwrap();
+        assert!(lock.lock_timeout(short).unwrap().is_none());
+        assert!(sem.acquire_timeout(Duration::ZERO).unwrap().is_none());
+        assert!(!cv.wait_changed_timeout(ticket, short).unwrap());
+        assert!(!ready.wait_ready_timeout(short).unwrap());
+        std::thread::scope(|scope| {
+            scope.spawn(|| {
+                assert_eq!(ready.arrive(), Some(true));
+                assert!(cv.wait_changed_timeout(ticket, limit).unwrap());
+                let _permit = sem.acquire_timeout(limit).unwrap().unwrap();
+                assert_eq!(*lock.lock_timeout(limit).unwrap().unwrap(), 5);
+            });
+            assert!(ready.wait_ready_timeout(limit).unwrap());
+            drop(permit);
+            drop(guard);
+            cv.notify_all();
+        });
+        assert!(ready.is_ready());
     }
 
     #[test]

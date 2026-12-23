@@ -69,12 +69,16 @@ int __wrap_open(const char *path, int flags, ...) {
     return __real_open(path, flags, mode);
 }
 bool ps5_memory_query(struct ps5_memory_stats *out) {
+    static unsigned memory_reads;
+    if (++memory_reads != 1) abort();
     if (notified == 135 && (getenv("FAIL_MEMORY") || getenv("ZERO_TOTAL"))) return false;
     *out = (struct ps5_memory_stats){ 131072, 65536, 32768, 16384, 2 };
-    if (notified == 138 && getenv("INVALID_MEMORY")) out->largest_bytes = 65537;
+    if (notified == 135 && getenv("INVALID_MEMORY")) out->largest_bytes = 65537;
     return true;
 }
 int ps5_platform_report(char *line, size_t size) {
+    static unsigned full_reports;
+    if (size == 320 && ++full_reports != 1) abort();
     if (notified == 143 && getenv("INVALID_REPORT")) {
         line[0] = (char)0xff;
         line[1] = 0;

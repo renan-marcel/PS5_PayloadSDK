@@ -81,7 +81,7 @@ unsafe impl GlobalAlloc for CountedHeap {
 
 type Check = Result<(), &'static str>;
 
-fn check(step: usize) -> Check {
+fn check(step: usize, snapshots: &mut extension::Snapshots) -> Check {
     match step {
         1 => (unsafe { c_check_sum() } == 1).then_some(()).ok_or("SUM FAIL"),
         2 => match unsafe { c_check_buffer() } {
@@ -138,7 +138,7 @@ fn check(step: usize) -> Check {
         91..=105 => concurrency::check(step),
         106..=120 => project::check(step),
         121..=135 => reference::check(step),
-        136..=180 => extension::check(step),
+        136..=180 => extension::check(step, snapshots),
         _ => Err("UNKNOWN STEP"),
     }?;
     (LIVE.load(Relaxed) == 0 && BYTES.load(Relaxed) == 0).then_some(()).ok_or("HEAP FAIL FREE")
@@ -359,6 +359,7 @@ pub extern "C" fn main(_: c_int, _: *mut *mut c_char, _: *mut *mut c_char) -> c_
     use core::fmt::Write;
     let quick = unsafe { suite_quick() } != 0;
     PEAK.store(BYTES.load(Relaxed), Relaxed);
+    let mut snapshots = extension::Snapshots::new();
     let mut directory = directory::Directory::default();
     let mut tree = directory::Directory::default();
     let mut file_ops = file_ops::FileOps::default();
@@ -378,6 +379,7 @@ pub extern "C" fn main(_: c_int, _: *mut *mut c_char, _: *mut *mut c_char) -> c_
         let blocked = unsafe_to_continue || match step {
             13..=15 | 18..=21 | 53 | 79..=82 => !passed[step - 1],
             137..=140 => !passed[136],
+            145..=150 => !passed[144],
             83 => false, // Cleanup is safe even if creation or its notification failed.
             16 => !passed[12], // Still clean up after a failed write, list or rename.
             _ => false,
@@ -390,7 +392,7 @@ pub extern "C" fn main(_: c_int, _: *mut *mut c_char, _: *mut *mut c_char) -> c_
             12..=16 => directory.check(step),
             78..=83 => tree.check(step),
             17..=21 => file_ops.check(step),
-            _ => check(step),
+            _ => check(step, &mut snapshots),
         };
         let micros = step_start.and_then(|t| t.elapsed().ok())
             .and_then(|dt| u64::try_from(dt.as_micros()).ok());
