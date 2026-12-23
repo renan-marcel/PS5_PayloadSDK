@@ -12,7 +12,7 @@ export function home(repo,version) {
   return `<section class="hero"><div class="wrap intro"><div>
     <a class="badge" href="v11.html"><i></i> Rust SDK ${version} <span>·</span> Estável</a>
     <h1>PS5 Payload SDK</h1>
-    <p>Desenvolva aplicações homebrew para PS5 em Rust, C e C++. Compile com Docker, consulte as APIs e valide seu projeto com a suíte de 135 testes.</p>
+    <p>Desenvolva aplicações homebrew para PS5 em Rust, C e C++. Compile com Docker, consulte as APIs e valide seu projeto com a suíte de desenvolvimento de 180 testes.</p>
     <div class="actions"><a class="primary" href="inicio.html">Primeiros passos <span>→</span></a><a href="${repo}/releases/tag/${version}">Baixar ${version} ${arrow}</a></div>
   </div><img src="layers.svg" alt="Camadas do SDK, da aplicação Rust à plataforma C" width="420" height="304"></div></section>
   <div class="wrap portal"><h2>Guias e referências</h2><div class="cards">
@@ -20,7 +20,7 @@ export function home(repo,version) {
   </div>
   <section class="api"><div><h2><a href="referencia.html">Referência do SDK →</a></h2><p>Consulte as interfaces C, C++ e Rust ou abra o Rustdoc ${version}.</p></div>
   <a href="api/ps5_platform/index.html">ps5-platform ${arrow}</a><a href="api/ps5_sys/index.html">ps5-sys ${arrow}</a></section>
-  <section class="status"><h2>Validação no console</h2><p>As 135 etapas da <a href="rc.html">v1.0.0-rc.1</a> passaram no PS5. Em uma validação separada, Renan confirmou o funcionamento dos <a href="exemplos.html">25 exemplos Rust</a>. <a href="roadmap.html">Ver histórico →</a></p></section></div>`
+  <section class="status"><h2>Validação no console</h2><p>O usuário confirmou as 180 etapas da v1.2.0-dev no firmware 13.60. As 135 etapas da <a href="rc.html">v1.0.0-rc.1</a> passaram no PS5. Em uma validação separada, Renan confirmou o funcionamento dos <a href="exemplos.html">25 exemplos Rust</a>. <a href="roadmap.html">Ver histórico →</a></p></section></div>`
 }
 export function layout({p,pages,toc,repo,version,api,esc,next,article}) {
   const isHome=p.id==='index'

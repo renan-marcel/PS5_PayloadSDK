@@ -249,3 +249,348 @@ fn default() -> Self
 Equivale a new com a mesma capacidade N.
 
 [Fonte · rust/ps5-platform/src/channel.rs L86](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/channel.rs#L86) · Trait `Default`
+
+## ps5_platform::sync
+
+### `sync::RwLock`
+
+```rust
+pub struct RwLock<T> {
+    state: AtomicUsize,
+    data: UnsafeCell<T>,
+}
+```
+
+Permite leitores simultâneos ou um escritor exclusivo. Sem garantia de ordem.
+
+[Fonte · rust/ps5-platform/src/sync.rs L11](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L11)
+
+### `sync::ReadGuard`
+
+```rust
+pub struct ReadGuard<'a, T>(&'a RwLock<T>);
+```
+
+Mantém uma leitura ativa até o descarte.
+
+[Fonte · rust/ps5-platform/src/sync.rs L19](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L19)
+
+### `sync::WriteGuard`
+
+```rust
+pub struct WriteGuard<'a, T>(&'a RwLock<T>, PhantomData<*mut ()>);
+```
+
+Mantém acesso exclusivo até o descarte.
+
+[Fonte · rust/ps5-platform/src/sync.rs L20](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L20)
+
+### `sync::Mutex`
+
+```rust
+pub struct Mutex<T>(RwLock<T>);
+```
+
+Protege um valor com exclusão mútua.
+
+[Fonte · rust/ps5-platform/src/sync.rs L71](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L71)
+
+### `sync::Semaphore`
+
+```rust
+pub struct Semaphore(AtomicUsize);
+```
+
+Limita a quantidade de permissões simultâneas.
+
+[Fonte · rust/ps5-platform/src/sync.rs L82](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L82)
+
+### `sync::Permit`
+
+```rust
+pub struct Permit<'a>(&'a Semaphore);
+```
+
+Reserva uma unidade enquanto estiver em uso.
+
+[Fonte · rust/ps5-platform/src/sync.rs L84](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L84)
+
+### `sync::Condvar`
+
+```rust
+pub struct Condvar(AtomicUsize);
+```
+
+Contador de notificações com espera ativa limitada. O contador volta a zero após o máximo de usize.
+
+[Fonte · rust/ps5-platform/src/sync.rs L101](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L101)
+
+### `sync::Barrier`
+
+```rust
+pub struct Barrier(AtomicUsize);
+```
+
+Barreira de rodada única com chegada e consulta separadas.
+
+[Fonte · rust/ps5-platform/src/sync.rs L121](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L121)
+
+### `sync::Once`
+
+```rust
+pub struct Once(AtomicUsize);
+```
+
+Controla uma inicialização única. Um pânico deixa a inicialização incompleta sem novas tentativas.
+
+[Fonte · rust/ps5-platform/src/sync.rs L134](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L134)
+
+### `sync::ReadGuard::Target`
+
+```rust
+type Target = T;
+```
+
+Tipo do valor protegido.
+
+[Fonte · rust/ps5-platform/src/sync.rs L41](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L41) · Trait `Deref`
+
+### `sync::WriteGuard::Target`
+
+```rust
+type Target = T;
+```
+
+Tipo do valor protegido.
+
+[Fonte · rust/ps5-platform/src/sync.rs L53](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L53) · Trait `Deref`
+
+### `sync::RwLock::new`
+
+```rust
+pub const fn new(value: T) -> Self
+```
+
+Armazena `value` sem leitores ou escritor ativo.
+
+[Fonte · rust/ps5-platform/src/sync.rs L23](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L23)
+
+### `sync::RwLock::try_read`
+
+```rust
+pub fn try_read(&self) -> Option<ReadGuard<'_, T>>
+```
+
+Retorna uma guarda compartilhada ou None em caso de disputa ou limite de leitores.
+
+[Fonte · rust/ps5-platform/src/sync.rs L27](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L27)
+
+### `sync::RwLock::try_write`
+
+```rust
+pub fn try_write(&self) -> Option<WriteGuard<'_, T>>
+```
+
+Retorna uma guarda exclusiva apenas se não houver outra guarda.
+
+[Fonte · rust/ps5-platform/src/sync.rs L34](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L34)
+
+### `sync::ReadGuard::deref`
+
+```rust
+fn deref(&self) -> &T
+```
+
+Empresta o valor para leitura durante a guarda.
+
+[Fonte · rust/ps5-platform/src/sync.rs L42](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L42) · Trait `Deref`
+
+### `sync::ReadGuard::drop`
+
+```rust
+fn drop(&mut self)
+```
+
+Libera uma leitura.
+
+[Fonte · rust/ps5-platform/src/sync.rs L49](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L49) · Trait `Drop`
+
+### `sync::WriteGuard::deref`
+
+```rust
+fn deref(&self) -> &T
+```
+
+Empresta o valor protegido.
+
+[Fonte · rust/ps5-platform/src/sync.rs L54](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L54) · Trait `Deref`
+
+### `sync::WriteGuard::deref_mut`
+
+```rust
+fn deref_mut(&mut self) -> &mut T
+```
+
+Empresta o valor para escrita exclusiva.
+
+[Fonte · rust/ps5-platform/src/sync.rs L61](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L61) · Trait `DerefMut`
+
+### `sync::WriteGuard::drop`
+
+```rust
+fn drop(&mut self)
+```
+
+Publica as alterações e libera o acesso.
+
+[Fonte · rust/ps5-platform/src/sync.rs L68](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L68) · Trait `Drop`
+
+### `sync::Mutex::new`
+
+```rust
+pub const fn new(value: T) -> Self
+```
+
+Cria o mutex livre com o valor inicial.
+
+[Fonte · rust/ps5-platform/src/sync.rs L77](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L77)
+
+### `sync::Mutex::try_lock`
+
+```rust
+pub fn try_lock(&self) -> Option<WriteGuard<'_, T>>
+```
+
+Retorna uma guarda exclusiva ou None se ocupado.
+
+[Fonte · rust/ps5-platform/src/sync.rs L79](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L79)
+
+### `sync::Semaphore::new`
+
+```rust
+pub const fn new(capacity: usize) -> Self
+```
+
+Define a capacidade. Zero impede qualquer aquisição.
+
+[Fonte · rust/ps5-platform/src/sync.rs L87](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L87)
+
+### `sync::Semaphore::try_acquire`
+
+```rust
+pub fn try_acquire(&self) -> Option<Permit<'_>>
+```
+
+Obtém uma permissão se houver saldo ou retorna None.
+
+[Fonte · rust/ps5-platform/src/sync.rs L89](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L89)
+
+### `sync::Permit::drop`
+
+```rust
+fn drop(&mut self)
+```
+
+Devolve a unidade ao semáforo.
+
+[Fonte · rust/ps5-platform/src/sync.rs L96](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L96) · Trait `Drop`
+
+### `sync::Condvar::new`
+
+```rust
+pub const fn new() -> Self
+```
+
+Começa sem notificações.
+
+[Fonte · rust/ps5-platform/src/sync.rs L104](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L104)
+
+### `sync::Condvar::snapshot`
+
+```rust
+pub fn snapshot(&self) -> usize
+```
+
+Leia a geração antes de verificar a condição sob o mutex.
+
+[Fonte · rust/ps5-platform/src/sync.rs L106](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L106)
+
+### `sync::Condvar::notify_all`
+
+```rust
+pub fn notify_all(&self)
+```
+
+Avança a geração após mudar a condição compartilhada.
+
+[Fonte · rust/ps5-platform/src/sync.rs L108](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L108)
+
+### `sync::Condvar::wait_changed`
+
+```rust
+pub fn wait_changed(&self, snapshot: usize, spins: usize) -> bool
+```
+
+Solte o mutex antes da chamada. Consulta a geração por até `spins` iterações e faz uma leitura final. Readquira o mutex e confira a condição novamente.
+
+[Fonte · rust/ps5-platform/src/sync.rs L111](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L111)
+
+### `sync::Barrier::new`
+
+```rust
+pub const fn new(participants: usize) -> Self
+```
+
+Define o número de participantes. Zero deixa a barreira pronta.
+
+[Fonte · rust/ps5-platform/src/sync.rs L124](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L124)
+
+### `sync::Barrier::arrive`
+
+```rust
+pub fn arrive(&self) -> Option<bool>
+```
+
+Registra uma chegada por participante. Retorna Some(true) para o último, Some(false) para os anteriores e None para excesso.
+
+[Fonte · rust/ps5-platform/src/sync.rs L127](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L127)
+
+### `sync::Barrier::is_ready`
+
+```rust
+pub fn is_ready(&self) -> bool
+```
+
+Indica se todas as chegadas ocorreram.
+
+[Fonte · rust/ps5-platform/src/sync.rs L131](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L131)
+
+### `sync::Once::new`
+
+```rust
+pub const fn new() -> Self
+```
+
+Cria o controle ainda sem inicialização.
+
+[Fonte · rust/ps5-platform/src/sync.rs L137](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L137)
+
+### `sync::Once::try_call_once`
+
+```rust
+pub fn try_call_once(&self, init: impl FnOnce()) -> bool
+```
+
+Executa `init` uma vez. Retorna false se outra chamada iniciou ou terminou.
+
+[Fonte · rust/ps5-platform/src/sync.rs L140](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L140)
+
+### `sync::Once::is_completed`
+
+```rust
+pub fn is_completed(&self) -> bool
+```
+
+Confirma que a inicialização retornou e publicou suas alterações.
+
+[Fonte · rust/ps5-platform/src/sync.rs L147](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/sync.rs#L147)

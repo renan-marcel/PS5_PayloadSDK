@@ -16,7 +16,7 @@ O resultado fica em `website/dist`. Para testar a busca, sirva essa pasta por HT
 ## Editar e validar
 
 1. Edite o Markdown de origem. Para incluir outro documento, registre o caminho, o título e o grupo na lista em [build.mjs](../website/build.mjs).
-2. Execute o build. Ele verifica caminhos de arquivos, âncoras, páginas internas, as 135 etapas e a presença das páginas iniciais da API.
+2. Execute o build. Ele verifica caminhos de arquivos, âncoras, páginas internas, as 180 etapas e a presença das páginas iniciais da API.
 3. Confira a navegação, a busca e os exemplos em tela larga e estreita. Abra um PR. O [workflow](../.github/workflows/pages.yml) verifica o build antes da publicação.
 4. A publicação só ocorre a partir de main. Em caso de falha, verifique a execução em Actions. O diretório gerado não entra no Git.
 

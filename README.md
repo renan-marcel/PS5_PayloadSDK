@@ -2,14 +2,16 @@
 
 [Documentação em português](https://renan-marcel.github.io/PS5_PayloadSDK/) · [Referência C, C++ e Rust](Docs/Referencia.md) · [Rust API](https://renan-marcel.github.io/PS5_PayloadSDK/api/ps5_platform/) · [Rust SDK releases](https://github.com/renan-marcel/PS5_PayloadSDK/releases)
 
-## Rust SDK v1.1.0
+## Rust SDK v1.2.0 (stable)
+
+This release adds memory diagnostics, persistent files and synchronization. All 180 steps of the development build passed on PS5 firmware 13.60 at commit `2c9737b`, as confirmed on the TV.
 
 The [25 Rust examples](rust/samples/README.md) are distributed in the release archive alongside the test suite and Rustdoc.
 This fork includes a [Rust workspace](rust/Cargo.toml) for `no_std` projects.
 Start with [hello-rust](rust/hello-rust) or [starter](rust/starter) for heap-backed
 collections. The [standalone template](rust/template) supports builds with and
 without an allocator. See the [build guide](Docs/Rust.md) and
-[release notes](Docs/releases/v1.1.0.md) for the 135-step test suite and
+[release notes](Docs/releases/v1.2.0.md) for the 180-step test suite and
 compatibility policy. All 135 steps passed on a PS5 with v1.0.0-rc.1.
 Rust SDK versions are independent
 of the upstream C SDK version.
@@ -28,7 +30,7 @@ pin revisions of the C platform fork.
 For a repository map, subsystem analysis, sample catalog and notes on controller microphone support, see [BASE_CONHECIMENTO.md](BASE_CONHECIMENTO.md).
 
 The [upstream SDK](#the-upstream-sdk) instructions cover the C distribution.
-For Rust builds and the 135-step suite, follow the [Rust guide](Docs/Rust.md).
+For Rust builds and the 180-step suite, follow the [Rust guide](Docs/Rust.md).
 
 ## The platform layer
 

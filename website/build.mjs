@@ -50,7 +50,7 @@ const pages = [
   ['Introdução','plataforma','SDK C e C++','Docs/Plataforma.md'],
   ['Rust','rust','Projetos em Rust','Docs/Rust.md',guide],
   ['Rust','exemplos','25 exemplos Rust','rust/samples/README.md'],
-  ['Rust','testes','Suíte de 135 testes','Docs/Rust.md',tests],
+  ['Rust','testes','Suíte de 180 testes','Docs/Rust.md',tests],
   ['Rust','roadmap','Roadmap','Docs/Roadmap.md'],
   ['Rust','historico','Histórico de testes','Docs/Rust.md',historical],
   ['Referência','referencia','Referência do SDK','Docs/Referencia.md'],
@@ -61,6 +61,7 @@ const pages = [
   ['Plataforma','medicoes','Medições no console','platform/docs/PROBE.md'],
   ['Plataforma','audio','Áudio do DualSense','platform/docs/DUALSENSE_MICROPHONE.md'],
   ['Plataforma','microfone','Exemplo de captura','samples/microphone_stream/README.md'],
+  ['Versões','v12','v1.2.0','Docs/releases/v1.2.0.md'],
   ['Versões','v11','v1.1.0 · Estável','Docs/releases/v1.1.0.md'],
   ['Versões','v1','v1.0.0','Docs/releases/v1.0.0.md'],
   ['Versões','rc','v1.0.0-rc.1','Docs/releases/v1.0.0-rc.1.md'],
@@ -103,15 +104,15 @@ md.renderer.rules.link_open = (tokens,i,opts,env,renderer) => {
   tokens[i].attrSet('href',href)
   return renderer.renderToken(tokens,i,opts)
 }
-const labels = [...tests.matchAll(/^\[(\d+)\/135\] (.+) OK$/gm)]
-if (labels.length!==135 || labels.some((m,i)=>Number(m[1])!==i+1)) throw Error('Lista de testes incompleta')
+const labels = [...tests.matchAll(/^\[(\d+)\/180\] (.+) OK$/gm)]
+if (labels.length!==180 || labels.some((m,i)=>Number(m[1])!==i+1)) throw Error('Lista de testes incompleta')
 const expected = read('docker/rust-test/build.sh')
 for (const [line] of labels) if (!expected.includes('\n'+line+'\n')) throw Error(line)
 const fence = md.renderer.rules.fence
 md.renderer.rules.fence = (tokens,i,o,e,r) => {
   if(e.page.id.startsWith('api-')) return '<pre class="signature"><code>'+esc(tokens[i].content.trimEnd())+'</code></pre>'
-  if (tokens[i].content.startsWith('[01/135]')) {
-    return '<div class="cases"><label>Localizar etapa<input id="filter" type="search" placeholder="Número ou nome do teste"></label><output aria-live="polite">135 etapas</output><ol>'+
+  if (tokens[i].content.startsWith('[01/180]')) {
+    return '<div class="cases"><label>Localizar etapa<input id="filter" type="search" placeholder="Número ou nome do teste"></label><output aria-live="polite">180 etapas</output><ol>'+
       labels.map(([line,n,name])=>`<li id="etapa-${Number(n)}"><b>${n}</b> ${esc(name)} <span>OK</span></li>`).join('')+
       '</ol><pre><code>'+esc(tokens[i].content.trim().split('\n').at(-1))+'</code></pre></div>'
   }
