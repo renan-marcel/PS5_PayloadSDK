@@ -21,6 +21,7 @@ extern int host_empty_decimal_point;
 #include "ps5platform/klog.h"
 #include "ps5platform/kernel.h"
 #include "ps5platform/libc.h"
+#include "ps5platform/memory.h"
 #include "ps5platform/platform.h"
 #include "ps5platform/probe.h"
 #include "ps5platform/shm.h"
@@ -1828,11 +1829,25 @@ test_heap(void)
    const unsigned long long fallbacks_before_pool = stats.libc_fallbacks;
    host_process(HOST_PAYLOAD);
    const long long direct_before_pool = host_direct_allocations();
+   struct ps5_memory_info pool_before, pool_after;
+   const bool pool_read = ps5_memory_info_query(&pool_before);
    void *from_pool = __wrap_malloc((size_t)40 << 20);
+   const bool pool_read_again = ps5_memory_info_query(&pool_after);
    const long long direct_after_pool = host_direct_allocations();
    void *past_pool = __wrap_malloc((size_t)96 << 20);
    host_process(HOST_TITLE);
    ps5_heap_stats(&stats);
+   check(pool_read && pool_before.direct_total == 0 && pool_before.direct_largest == (uint64_t)54 << 20,
+         "memory: a payload's zero total and its pool are both reported");
+   check(pool_read_again && pool_after.direct_total == 0 &&
+            pool_after.direct_free + ((uint64_t)40 << 20) <= pool_before.direct_free,
+         "memory: a payload's free bytes follow what the heap takes");
+   struct ps5_memory_info title;
+   struct ps5_memory_stats title_stats;
+   check(ps5_memory_info_query(&title) && ps5_memory_query(&title_stats) &&
+            title.direct_total == (int64_t)16 << 30 && title.direct_free == title_stats.free_bytes &&
+            title.direct_largest == title_stats.largest_bytes && title.direct_ranges == title_stats.free_ranges,
+         "memory: a title's counts match ps5_memory_query");
    check(from_pool && ps5_heap_owns(from_pool) && direct_after_pool == direct_before_pool + 1,
          "heap: a payload's small pool serves a block with a zero total");
    check(past_pool && !ps5_heap_owns(past_pool) && stats.libc_fallbacks == fallbacks_before_pool + 1,

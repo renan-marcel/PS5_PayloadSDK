@@ -1,0 +1,8 @@
+revision=a1beef9c1a30c38b8f85f4caf23861a153b03c2f
+direct_total=12884901888
+direct_free=12882804736 largest=12882804736 ranges=1
+flexible_configured=469762048
+flexible_available=463470592
+folder /app0 ok
+folder /download0 ok
+folder /user/temp mkdtemp errno=2

@@ -53,6 +53,7 @@ fn platform_extensions() {
     use ps5_platform::{diagnostics, sync::*};
 
     let _: fn() -> Result<diagnostics::MemoryStats, diagnostics::Error> = diagnostics::memory;
+    let _: fn() -> diagnostics::MemoryInfo = diagnostics::memory_info;
     let _: fn(&mut [u8]) -> Result<&str, diagnostics::Error> = diagnostics::report;
     type Path<T> = Result<T, fs::PathError>;
     let _: fn(&CStr) -> Path<fs::File> = fs::File::create_new;

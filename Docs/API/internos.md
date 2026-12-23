@@ -131,6 +131,20 @@ Relaciona `offset` na reserva e extensão `bytes` à origem `direct_start`.
 
 ## platform/src/memory.c
 
+### `walk`
+
+```c
+struct walk {
+   uint64_t free_bytes, largest_bytes;
+   uint32_t ranges;
+   int32_t result;
+};
+```
+
+Soma das faixas livres em bytes, maior faixa, quantidade de faixas e código do kernel quando ele recusa uma busca. Os contadores são parciais se a leitura não terminar.
+
+[Fonte · platform/src/memory.c L5](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/platform/src/memory.c#L5)
+
 ### `span`
 
 ```c
@@ -139,7 +153,7 @@ struct span { int64_t low, high; };
 
 Representa os limites `low` e `high` de uma faixa na consulta de memória.
 
-[Fonte · platform/src/memory.c L29](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/platform/src/memory.c#L29)
+[Fonte · platform/src/memory.c L20](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/platform/src/memory.c#L20)
 
 ## platform/src/memstream.c
 

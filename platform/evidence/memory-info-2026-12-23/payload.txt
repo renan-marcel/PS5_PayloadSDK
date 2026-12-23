@@ -1,0 +1,12 @@
+before complete=1 us=237
+before direct status=0 result=0x00000000 total=0 free=58556416 largest=56623104 ranges=2
+before flexible configured=8589934592 code=0x00000000 available=8554283008 code=0x00000000
+block bytes=2097152 code=0x00000000 start=0x2027a00000
+held complete=1 us=38
+held direct status=0 result=0x00000000 total=0 free=56459264 largest=54525952 ranges=2
+held flexible configured=8589934592 code=0x00000000 available=8554283008 code=0x00000000
+release code=0x00000000
+after complete=1 us=16
+after direct status=0 result=0x00000000 total=0 free=58556416 largest=56623104 ranges=2
+after flexible configured=8589934592 code=0x00000000 available=8554283008 code=0x00000000
+done

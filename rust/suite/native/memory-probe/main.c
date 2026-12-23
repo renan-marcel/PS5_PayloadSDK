@@ -1,6 +1,5 @@
 /* Minimal title: reads the memory counters a title sees and checks which
  * folders it can write to. It allocates no direct memory. */
-#include <ps5platform/kernel.h>
 #include <ps5platform/memory.h>
 
 #include <errno.h>
@@ -77,23 +76,21 @@ static int save(void) {
 }
 
 int main(void) {
-    struct ps5_memory_stats stats;
-    int64_t total = -1;
-    const int complete = ps5_memory_query_ex(&stats, &total);
+    struct ps5_memory_info info;
+    const int complete = ps5_memory_info_query(&info);
     line("revision=%s\n", SDK_REVISION);
-    line("direct_total=%" PRId64 "\n", total);
-    if (complete)
-        line("direct_free=%" PRIu64 " largest=%" PRIu64 " ranges=%u\n",
-             stats.free_bytes, stats.largest_bytes, stats.free_ranges);
-    else line("direct_free=unknown\n");
+    line("direct_total=%" PRId64 "\n", info.direct_total);
+    if (info.direct_status == PS5_MEMORY_OK)
+        line("direct_free=%" PRIu64 " largest=%" PRIu64 " ranges=%" PRIu32 "\n",
+             info.direct_free, info.direct_largest, info.direct_ranges);
+    else line("direct_free=unknown status=%" PRId32 " code=0x%08" PRIx32 "\n",
+              info.direct_status, (uint32_t)info.direct_result);
 
-    size_t bytes = 0;
-    int32_t code = sceKernelConfiguredFlexibleMemorySize(&bytes);
-    if (code == 0) line("flexible_configured=%zu\n", bytes);
+    int32_t code = info.flexible_configured_result;
+    if (code == 0) line("flexible_configured=%" PRIu64 "\n", info.flexible_configured);
     else line("flexible_configured=unknown code=0x%08" PRIx32 "\n", (uint32_t)code);
-    bytes = 0;
-    code = sceKernelAvailableFlexibleMemorySize(&bytes);
-    if (code == 0) line("flexible_available=%zu\n", bytes);
+    code = info.flexible_available_result;
+    if (code == 0) line("flexible_available=%" PRIu64 "\n", info.flexible_available);
     else line("flexible_available=unknown code=0x%08" PRIx32 "\n", (uint32_t)code);
 
     check_folder("/app0");
@@ -103,7 +100,7 @@ int main(void) {
     const int saved = !truncated && save();
     struct notify_request request = {0};
     snprintf(request.message, sizeof request.message, "Memory Probe | DIRECT %" PRId64 "B | %s",
-             total, saved ? "SALVO" : "FALHA AO SALVAR");
+             info.direct_total, saved ? "SALVO" : "FALHA AO SALVAR");
     sceKernelSendNotificationRequest(0, &request, sizeof request, 0);
     return complete && saved ? 0 : 1;
 }

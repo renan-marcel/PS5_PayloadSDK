@@ -13,6 +13,9 @@ _Static_assert(offsetof(struct ps5_heap_stats, in_use_bytes) == 56, "usage offse
 #include <sys/stat.h>
 _Static_assert(sizeof(struct ps5_memory_stats) == 40, "memory size");
 _Static_assert(offsetof(struct ps5_memory_stats, free_ranges) == 32, "ranges offset");
+_Static_assert(sizeof(struct ps5_memory_info) == 64, "memory info size");
+_Static_assert(offsetof(struct ps5_memory_info, direct_ranges) == 40, "info ranges offset");
+_Static_assert(offsetof(struct ps5_memory_info, flexible_available_result) == 56, "info result offset");
 #ifdef ABI_ONLY
 _Static_assert((O_RDWR | O_NOFOLLOW) == 0x102 && (O_CREAT | O_EXCL) == 0xa00 && sizeof(mode_t) == 2, "SDK flags");
 #else
