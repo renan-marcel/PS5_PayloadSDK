@@ -33,7 +33,7 @@ Nesta fase, apenas a [v0.3.0](https://github.com/renan-marcel/PS5_PayloadSDK/rel
 | 151–165 | Arquivos persistentes e diretórios privados |
 | 166–180 | Sincronização em Rust e acesso compartilhado entre threads |
 
-Os três últimos lotes pertencem à v1.2.0-dev. A validação no PS5 está pendente.
+Os três últimos lotes pertencem à v1.2.0-dev. Em 23/12/2026, o usuário confirmou na TV a aprovação das 180 etapas no PS5 com firmware 13.60 (commit `2c9737b`).
 
 O usuário confirmou 75/75 no PS5 com a v0.4.0-dev (4edd0a0), incluindo a integração ampliada da etapa 60. Consulte o [guia](Rust.md) e as [notas da versão estável](releases/v1.0.0.md).
 

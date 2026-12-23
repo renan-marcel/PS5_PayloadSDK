@@ -52,7 +52,7 @@ O Docker também simula falhas ao criar a thread na etapa 121 e ao criar o arqui
 
 ### Etapas 136 a 180 da v1.2.0-dev
 
-A validação das novas etapas no PS5 está pendente. O Docker usa contadores simulados para memória e diagnóstico. No console, a suíte consulta o SDK diretamente.
+Em 23/12/2026, o PS5Launcher 0.2.0 registrou 12 min e 2 s entre o início e o fim de `suite.elf` (commit `2c9737b`) no PS5 com firmware 13.60. O usuário confirmou na TV o resumo de 180 aprovações, zero falhas e zero etapas puladas. O Docker usa contadores simulados para memória e diagnóstico. No console, a suíte consulta o SDK diretamente.
 
 | Etapas | Validação |
 | --- | --- |

@@ -4,7 +4,7 @@
 
 ## Rust SDK v1.1.0 (stable)
 
-The development workspace targets v1.2.0-dev. It adds memory diagnostics, persistent files and synchronization. Steps 136–180 await PS5 validation.
+The development workspace targets v1.2.0-dev. It adds memory diagnostics, persistent files and synchronization. All 180 steps passed on PS5 firmware 13.60 at commit `2c9737b`, as confirmed on the TV.
 
 The [25 Rust examples](rust/samples/README.md) are distributed in the release archive alongside the test suite and Rustdoc.
 This fork includes a [Rust workspace](rust/Cargo.toml) for `no_std` projects.
