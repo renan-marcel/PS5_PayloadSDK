@@ -108,7 +108,16 @@ int __wrap_pthread_create(pthread_t *id, const pthread_attr_t *attr,
     if (notified == 35 && getenv("FAIL_SYNC")) return 11;
     return __real_pthread_create(id, attr, start, arg);
 }
-static unsigned pauses;
+static unsigned pauses, emitted;
+int suite_mode(void);
+// Failure injection targets logical steps, independent of the UI cadence.
+void suite_begin_step(int id) { notified = id - 1; }
+
+int __real_rename(const char *from, const char *to);
+int __wrap_rename(const char *from, const char *to) {
+    if (getenv("FAIL_SAVE") && strstr(to, "/report.csv")) { errno = ENOSPC; return -1; }
+    return __real_rename(from, to);
+}
 int __real_usleep(unsigned);
 int __wrap_usleep(unsigned micros) {
     if (micros != 500000) return __real_usleep(micros);
@@ -116,13 +125,21 @@ int __wrap_usleep(unsigned micros) {
     return 0;
 }
 int sceKernelSendNotificationRequest(int a, struct request *r, size_t size, int b) {
-    if (a || b || !r || size != sizeof *r || live || pauses != 8u * notified) abort();
+    if (a || b || !r || size != sizeof *r || live) abort();
+    int mode = suite_mode();
+    if (!mode && pauses != 8u * emitted && strcmp(r->message, "REPORT FAIL SAVE")) abort();
+    if (mode && (!strncmp(r->message, "TOTAL ", 6) || !strncmp(r->message, "LOTE ", 5))) {
+        unsigned expected = mode == 1 ? (getenv("QUICK") ? 1 : 12) : 0;
+        if (pauses != 8u * expected) abort();
+    }
+    if (getenv("MISS_GROUP") && !strncmp(r->message, "[1-15/", 6)) return -1;
+    if (getenv("MISS_RAW_SUMMARY") && !strncmp(r->message, "TOTAL 180 | OK 180 ", 19)) return -1;
     const char *miss = getenv("MISS");
     if (miss && notified + 1 == atoi(miss) && strstr(r->message, " OK")) return -1;
     if (getenv("FAIL_NOTIFY") && !strcmp(r->message, "[04/180] PS5-SYS OK")) return -1;
     if (getenv("FAIL_VERSION") && !strcmp(r->message, "[61/180] VERSION OK")) return -1;
     if (getenv("FAIL_SUMMARY") && !strncmp(r->message, "LOTE ", 5)) return -1;
-    ++notified;
+    ++emitted;
     puts(r->message);
     return 0;
 }

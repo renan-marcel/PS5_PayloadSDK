@@ -1,6 +1,8 @@
 # Uso do PS5_PayloadSDK em projetos Rust
 
-## Rust SDK v1.2.0
+## Rust SDK v1.3.0 em desenvolvimento
+
+Esta branch inclui as [correções da v1.2.1](Rust-v1.2.1.md) e os [modos, relatórios e monitor do PS5Launcher](Rust-v1.3.0.md). A versão publicada continua na v1.2.0.
 
 Os [exemplos Rust](../rust/samples/README.md) acompanham as 24 pastas de exemplos nativos. O comando `.\rust\samples\build.ps1` gera os executáveis em uma pasta separada da suíte. Comece por `hello_world.elf` para verificar as notificações.
 
@@ -164,7 +166,7 @@ A etapa 60 agora executa uma verificação adicional com [três crates](../rust/
 
 ## Teste único no console
 
-O build padrão gera apenas **`C:\Dev\output\suite.elf`**. O [programa em Rust](../rust/suite/src/lib.rs) executa as 180 etapas em sequência. O mesmo main e o mesmo alocador permanecem ativos durante todo o teste. As etapas 1 e 2 usam a ponte C, a 4 chama diretamente a função de notificação do SDK, a 5 verifica a API segura e a 6 compara o endereço do main Rust com o símbolo visto pelo C.
+No modo detalhado, o build padrão gera apenas **`C:\Dev\output\suite.elf`**. O [programa em Rust](../rust/suite/src/lib.rs) executa as 180 etapas em sequência. O mesmo main e o mesmo alocador permanecem ativos durante todo o teste. As etapas 1 e 2 usam a ponte C, a 4 chama diretamente a função de notificação do SDK, a 5 verifica a API segura e a 6 compara o endereço do main Rust com o símbolo visto pelo C.
 
 Há uma pausa programada de quatro segundos entre avisos. A suíte completa tem 720 segundos de pausas até o resumo. O modo rápido tem 60 segundos de pausas até o resumo e executa somente as etapas 166 a 180. O tempo das operações é adicional. O tempo e o pico de memória do resumo abaixo são ilustrativos.
 
@@ -349,7 +351,7 @@ Há uma pausa programada de quatro segundos entre avisos. A suíte completa tem 
 [178/180] ONCE INIT OK
 [179/180] ONCE REENTRY OK
 [180/180] SYNC WORKER OK
-TOTAL 180 | OK 180 | FALHAS 0 | PULADAS 0 | v1.2.0 | 720350ms | HEAP 65536B
+TOTAL 180 | OK 180 | FALHAS 0 | PULADAS 0 | v1.3.0 | 720350ms | HEAP 65536B | REF Ab3xY7
 ```
 
 ### Resumo final

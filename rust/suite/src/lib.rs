@@ -34,11 +34,17 @@ mod concurrency;
 mod project;
 mod reference;
 mod extension;
+mod telemetry;
+use telemetry::{Archive, Entry, Mode, Run};
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 extern "C" {
     fn suite_join_failed() -> bool;
+    fn suite_mode() -> c_int;
+    fn suite_persist() -> c_int;
+    #[cfg(target_os = "linux")]
+    fn suite_begin_step(id: c_int);
     fn suite_quick() -> c_int;
     fn c_check_entry(entry: extern "C" fn(c_int, *mut *mut c_char, *mut *mut c_char) -> c_int) -> i32;
     fn c_check_sum() -> i32;
@@ -358,9 +364,16 @@ pub extern "C" fn main(_: c_int, _: *mut *mut c_char, _: *mut *mut c_char) -> c_
     let mut file_ops = file_ops::FileOps::default();
     let mut passed = [false; LABELS.len() + 1];
     let start = ps5_platform::time::Instant::now().ok();
-    let mut report = Report::default();
+    let first = if quick { LABELS.len() - 15 } else { 0 };
+    let mode = match unsafe { suite_mode() } {
+        1 => Mode::Grouped,
+        2 => Mode::Silent,
+        _ => Mode::Detailed,
+    };
+    let mut entries = [Entry::EMPTY; LABELS.len()];
+    let mut pauses = 0;
     let mut unsafe_to_continue = false;
-    for (i, label) in LABELS.iter().enumerate().skip(if quick { LABELS.len() - 15 } else { 0 }) {
+    for (i, label) in LABELS.iter().enumerate().skip(first) {
         let step = i + 1;
         let blocked = unsafe_to_continue || match step {
             13..=15 | 18..=21 | 53 | 79..=82 => !passed[step - 1],
@@ -368,6 +381,9 @@ pub extern "C" fn main(_: c_int, _: *mut *mut c_char, _: *mut *mut c_char) -> c_
             16 => !passed[12], // Still clean up after a failed write, list or rename.
             _ => false,
         };
+        #[cfg(target_os = "linux")]
+        unsafe { suite_begin_step(step as c_int) };
+        let step_start = ps5_platform::time::Instant::now().ok();
         let result = match step {
             _ if blocked => Err("PULADA"),
             12..=16 => directory.check(step),
@@ -375,28 +391,79 @@ pub extern "C" fn main(_: c_int, _: *mut *mut c_char, _: *mut *mut c_char) -> c_
             17..=21 => file_ops.check(step),
             _ => check(step),
         };
-        // A failed join leaves worker state uncertain. Do not start further tests.
+        let micros = step_start.and_then(|t| t.elapsed().ok())
+            .and_then(|dt| u64::try_from(dt.as_micros()).ok());
         unsafe_to_continue |= unsafe { suite_join_failed() };
-        let mut line = Line::new();
-        let _ = write!(line, "[{:02}/{}] {}", step, LABELS.len(), result.err().unwrap_or(label));
-        let sent = if step == 4 { raw_notify(line.text()) } else { notify(line.text()).is_ok() };
-        if !sent {
-            let mut retry = Line::new();
-            let _ = write!(retry, "[{:02}/{}] {}", step, LABELS.len(), result.err().unwrap_or("NOTIFY FAIL"));
-            raw_notify(retry.text());
-        }
-        // Only functional failures invalidate prerequisites. A lost alert
-        // still counts in the summary, including the raw notification test.
+        // A notification is never a functional prerequisite for later steps.
         passed[step] = !blocked && result.is_ok();
-        report.record(step, blocked, passed[step] && sent);
-        pause();
+        entries[i] = Entry { result, blocked, delivery: "none", micros };
+        if mode == Mode::Detailed || (!blocked && result.is_err()) {
+            let mut line = Line::new();
+            let _ = write!(line, "[{:02}/{}] {}", step, LABELS.len(), result.err().unwrap_or(label));
+            let sent = if step == 4 { raw_notify(line.text()) } else { notify(line.text()).is_ok() };
+            entries[i].delivery = if sent { "sent" } else { "failed" };
+            if !sent {
+                let mut retry = Line::new();
+                let _ = write!(retry, "[{:02}/{}] {}", step, LABELS.len(), result.err().unwrap_or("NOTIFY FAIL"));
+                raw_notify(retry.text());
+            }
+            if mode == Mode::Detailed {
+                pause();
+                pauses += 1;
+            }
+        }
+        if mode == Mode::Grouped && (step % 15 == 0 || step == LABELS.len()) {
+            let begin = first.max(i - i % 15);
+            let group = telemetry::totals(&entries[..step], begin);
+            let mut line = Line::new();
+            let _ = write!(line, "[{}-{}/{}] OK {} | FALHAS {} | PULADAS {}",
+                begin + 1, step, LABELS.len(), group.ok, group.failed, group.skipped);
+            // The first group carries the raw SDK notification exercised by step 4.
+            let raw = begin == 0;
+            let sent = if raw { raw_notify(line.text()) } else { notify(line.text()).is_ok() };
+            let target = if raw { 3 } else { i };
+            if !sent {
+                entries[target].delivery = "failed";
+                raw_notify("GROUP NOTIFY FAIL");
+            } else if entries[target].delivery == "none" {
+                entries[target].delivery = "group";
+            }
+            pause();
+            pauses += 1;
+        }
     }
     let elapsed = start.and_then(|t| t.elapsed().ok()).map(|d| d.as_millis());
-    let summary = report.render(quick, elapsed, PEAK.load(Relaxed));
-    if notify(summary.text()).is_err() && !raw_notify(summary.text()) && report.failed == 0 {
-        return (LABELS.len() + 1) as c_int;
+    let peak = PEAK.load(Relaxed);
+    let persist = unsafe { suite_persist() } != 0;
+    let archive = if persist { Archive::create() } else { None };
+    let render = |report: &Report| {
+        let mut text = report.render(quick, elapsed, peak);
+        if let Some(log) = &archive { let _ = write!(text, " | REF {}", log.id()); }
+        text
+    };
+    let mut report = telemetry::totals(&entries, first);
+    let summary = render(&report);
+    // Silent full runs use their single summary for the raw step-4 call.
+    let raw = mode == Mode::Silent && !quick;
+    let sent = if raw { raw_notify(summary.text()) } else { notify(summary.text()).is_ok() };
+    if raw {
+        entries[3].delivery = if sent { "summary" } else { "failed" };
+        if !sent { report = telemetry::totals(&entries, first); }
     }
-    report.ids[0] as c_int
+    let summary_delivery = if sent { "sent" }
+        else if raw_notify(render(&report).text()) { "retry" }
+        else { "failed" };
+    let saved = match archive {
+        Some(log) => log.commit(Run {
+            entries: &entries, first, mode, elapsed, pauses, peak, summary_delivery,
+        }).is_ok(),
+        None => !persist,
+    };
+    if !saved { raw_notify("REPORT FAIL SAVE"); }
+    if report.failed > 0 { return report.ids[0] as c_int; }
+    if summary_delivery == "failed" { return (LABELS.len() + 1) as c_int; }
+    if !saved { return (LABELS.len() + 2) as c_int; }
+    0
 }
 
 #[panic_handler]

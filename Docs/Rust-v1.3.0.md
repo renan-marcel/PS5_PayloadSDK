@@ -1,0 +1,51 @@
+# Rust SDK v1.3.0 — modos da suíte e relatórios
+
+Esta implementação incorpora as [correções da v1.2.1](Rust-v1.2.1.md). A tag estável permanece na v1.2.0. A validação física dos novos modos no console está pendente.
+
+## Escolher o modo
+
+No PowerShell, a partir da raiz do projeto, escolha um comando. Cada compilação gera um único `C:\Dev\output\suite.elf`. O modo fica embutido no executável.
+
+| Comando | Execução completa sem falhas | Pausas programadas |
+| --- | --- | --- |
+| `.\docker\rust-test\test.ps1` ou com `-Mode Detailed` | 180 avisos e resumo | 720 s |
+| `.\docker\rust-test\test.ps1 -Mode Grouped` | 12 avisos de 15 etapas e resumo | 48 s |
+| `.\docker\rust-test\test.ps1 -Mode Silent` | Resumo final | 0 s |
+
+Acrescente `-Quick` a qualquer modo para executar somente as etapas 166–180. As pausas passam a 60, 4 ou 0 segundos, respectivamente. A duração total inclui o processamento e depende do console. O Docker simula as pausas.
+
+Falhas funcionais são notificadas quando ocorrem. A tela pode agrupar avisos rápidos. Na suíte completa, a etapa 4 usa o aviso individual, o primeiro aviso de lote ou o resumo final para exercitar a chamada direta. No modo silencioso, a primeira tentativa de exibir o resumo pode falhar e o segundo envio já reflete a falha da etapa 4.
+
+## Localizar o CSV
+
+O resumo termina com `REF` e seis caracteres. Por exemplo, para `REF Ab3xY7`, procure `/user/temp/rust-suite-Ab3xY7/report.csv` no console. Cada execução usa um diretório privado novo. Após o resumo, a suíte fecha o arquivo provisório e o renomeia. Aguarde o encerramento antes de copiar. Se aparecer `REPORT FAIL SAVE`, o resumo continua disponível na tela e não há garantia de arquivo. Arquive os resultados importantes no computador. O console pode limpar sua área temporária.
+
+As linhas incluem ID, nome esperado, resultado funcional, entrega da notificação, duração ativa em microssegundos, motivo e metadados da execução. O campo `label` identifica o teste, inclusive em falhas. Leia `result` e `delivery` para decidir a aprovação. `none` indica aviso individual omitido. `group` e `summary` identificam a etapa que enviou o aviso conjunto. O tempo total inclui as pausas até o resumo. A identificação da revisão corresponde ao HEAD informado pelo build. Compile com a árvore limpa para reproduzi-lo.
+
+## Validar no computador
+
+Use Python 3.10 ou mais recente, com a biblioteca padrão. Para um CSV já copiado, use a referência indicada na TV.
+
+```powershell
+python -B rust/suite/read_suite.py --file C:\Dev\output\report.csv --ref Ab3xY7
+```
+
+Para exigir um commit específico, acrescente `--revision` seguido do hash completo do build. O comando retorna JSON. Código 0 indica sucesso, 1 aponta falhas ou etapas puladas e 2 indica validação inconclusiva. O leitor confere a sequência, a contagem, os metadados e os estados. Um CSV não fornece autenticação da origem.
+
+## Acompanhar pelo PS5Launcher
+
+O PS5Launcher 0.2.0 disponibiliza o estado e os eventos por HTTP. A leitura do CSV requer acesso separado a uma pasta local ou montada que espelhe `/user/temp` preservando os subdiretórios. Se a pasta não estiver disponível, use o modo de arquivo acima.
+
+1. Antes de iniciar a suíte, abra o monitor em uma rede de confiança e substitua a pasta pela raiz do espelho.
+2. Quando aparecer a mensagem de prontidão, envie e inicie `suite.elf` no PS5Launcher.
+3. Aguarde o JSON. O monitor usa somente GET, não solicita PIN e não encerra processos.
+
+```powershell
+python -B rust/suite/read_suite.py --watch X:\user\temp --launcher 192.168.1.177:8744 --timeout 900
+```
+
+O monitor exige evidência de execução, estado final parado e um CSV novo. Use uma execução por vez. Ele correlaciona os eventos e o surgimento do arquivo, sem obter do launcher um vínculo entre PID e REF. Se houver dúvida, compare a referência com a TV. A falta de resultado, a ambiguidade ou um arquivo incompleto impedem a aprovação.
+
+## Verificação automatizada
+
+O build grava exemplos de CSV e avisos do host em `artifacts/rust/<id>/reports`. O GitHub Actions também executa `python3 -B rust/suite/test_reports.py artifacts/rust/<id>/reports` com o diretório do build. Os testes cobrem os modos, erros de notificação, falha de join, permissão negada, falha ao salvar, arquivos antigos, truncados ou inconsistentes e eventos simulados do launcher.

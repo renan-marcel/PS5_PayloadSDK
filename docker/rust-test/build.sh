@@ -10,6 +10,9 @@ PLATFORM_INCLUDE=/tree/platform/include bash /test/samples/build.sh /tmp/rust-sa
     tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -czf /out/rust-samples.tar.gz *.elf *.so SHA256SUMS
 )
 export CARGO_NET_OFFLINE=true
+export SDK_REVISION="$1"
+presentation=${4:-0}
+[[ "$presentation" =~ ^[012]$ ]] || exit 2
 cargo test --workspace --locked
 cargo check --locked -p ps5-platform --test candidate --no-default-features
 cargo check --locked -p ps5-platform --test candidate --features alloc
@@ -69,7 +72,7 @@ done
 
 cargo build --release --locked -p suite
 clang -pthread -DSUITE -I/tree/platform/include /tools/host.c probe/main.c suite/directory.c suite/sync.c suite/interop.c \
-    target/release/libsuite.a -Wl,--wrap=usleep,--wrap=open,--wrap=pthread_join,--wrap=pthread_create,--wrap=ftruncate,--wrap=mkstemp -o suite-host
+    target/release/libsuite.a -Wl,--wrap=usleep,--wrap=rename,--wrap=open,--wrap=pthread_join,--wrap=pthread_create,--wrap=ftruncate,--wrap=mkstemp -o suite-host
 cat > expected.txt <<'EXPECTED'
 [01/180] SUM OK
 [02/180] BUFFER OK
@@ -362,6 +365,8 @@ test "$(tail -n 1 /out/multiple.txt | normalize)" = 'TOTAL 180 | OK 174 | FALHAS
 test "$(cat /user/temp/rust-sdk-existing)" = preserve
 test "$(find /user/temp -mindepth 1 | wc -l)" = 1
 
+bash /tools/reports.sh "$version" "$1"
+
 bash /tools/project.sh ci /test/template both
 target=x86_64-unknown-freebsd
 for app in hello-rust starter filesystem threads timer reference; do
@@ -373,7 +378,7 @@ RUSTFLAGS="-C relocation-model=pic -C force-unwind-tables=yes" \
 prospero-clang -Wl,-u,main "target/$target/release/libreference.a" -lps5platform -o /tmp/reference.elf
 llvm-readelf -l /tmp/reference.elf | grep LOAD
 lib="target/$target/release/libsuite.a"
-prospero-clang -DSUITE -DQUICK="${2:-0}" probe/main.c suite/directory.c suite/sync.c suite/interop.c -Wl,--wrap=pthread_join,-u,main "$lib" -lps5platform \
+prospero-clang -DSUITE -DSUITE_MODE="$presentation" -DQUICK="${2:-0}" probe/main.c suite/directory.c suite/sync.c suite/interop.c -Wl,--wrap=pthread_join,-u,main "$lib" -lps5platform \
     -Wl,-Map=/out/suite.map -o /tmp/suite.full
 # Keep local symbols in the build archive. Only remove non-runtime metadata.
 llvm-nm -n /tmp/suite.full > /out/suite.linked-symbols
@@ -394,6 +399,7 @@ grep -E ' T main$' /out/suite.symbols
 cd /out
 {
     printf 'version=%s runs=%d quick_elf=%s elf_bytes=%s\n' "$version" "$runs" "${2:-0}" "$(stat -c %s suite.elf)"
+    printf 'presentation=%d\n' "$presentation"
     tail -n +2 runs.csv | sort -t, -k2,2n | awk -F, -v expected="$runs" '
         { t[NR]=$2; if ($3>peak) peak=$3 }
         END {

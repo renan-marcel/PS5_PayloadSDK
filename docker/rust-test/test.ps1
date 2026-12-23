@@ -1,4 +1,5 @@
-param([string]$OutputDir, [switch]$Quick, [ValidateRange(1, 500)][int]$Runs = 10)
+param([string]$OutputDir, [switch]$Quick, [ValidateRange(1, 500)][int]$Runs = 10,
+      [ValidateSet('Detailed','Grouped','Silent')][string]$Mode = 'Detailed')
 
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
@@ -15,8 +16,9 @@ New-Item -ItemType Directory -Path $out -Force | Out-Null
 $archive = Join-Path $out 'sdk.tar'
 git -C $root -c core.autocrlf=false archive --format=tar --output="$archive" $revision
 if ($LASTEXITCODE) { throw 'git archive failed' }
-$mode = [int]$Quick.IsPresent
-$id = docker create ps5-rust-test:local bash /tools/build.sh $revision $mode $Runs
+$quickFlag = [int]$Quick.IsPresent
+$presentation = @{ Detailed = 0; Grouped = 1; Silent = 2 }[$Mode]
+$id = docker create ps5-rust-test:local bash /tools/build.sh $revision $quickFlag $Runs $presentation
 if ($LASTEXITCODE) { throw 'docker create failed' }
 try {
     docker cp $archive "${id}:/tmp/sdk.tar"
