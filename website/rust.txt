@@ -4,7 +4,7 @@ notify Envia message em UTF-8 com até 3074 bytes e sem NUL. Valida o tamanho pr
 fs.Error Create e Unlink distinguem as fases de criação. Write inclui truncamento. Seek cobre posição inválida. Read indica falha de leitura e UnexpectedEof indica dados insuficientes. Close indica erro ao fechar.
 valid_component Valida um único nome de até max_bytes bytes. Rejeita vazio, ponto, dois pontos consecutivos como nome completo, barra e NUL. Não resolve caminhos.
 TempFile Possui um descritor privado. O nome é removido logo após abrir. Mover o valor transfere a responsabilidade de fechamento.
-TempFile::new Cria um arquivo em /user/temp usando mkstemp e remove a entrada com unlink. Se a remoção falhar, fecha o descritor e devolve Unlink.
+TempFile::new Cria um arquivo com mkstemp em /user/temp ou, em um título, em /download0 ou /app0, e remove a entrada com unlink. Se a remoção falhar, fecha o descritor e devolve Unlink.
 TempFile::write_all Grava data na posição atual até consumir a fatia. Sem progresso ou com falha, retorna Write. Um prefixo já pode estar gravado.
 TempFile::rewind Posiciona no byte zero. Preserva o conteúdo e pode retornar Seek.
 TempFile::position Consulta a posição em bytes sem alterar o cursor. Um resultado negativo gera Seek.
