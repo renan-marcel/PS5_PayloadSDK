@@ -5,7 +5,11 @@ use ps5_platform::{diagnostics::{memory, report, Error}, fs::{self, File}, sync:
 pub fn check(step: usize) -> Check {
     let valid = match step {
         136..=140 => {
-            let m = memory().map_err(|_| "MEMORY FAIL QUERY")?;
+            let m = memory().map_err(|err| match err {
+                Error::Unavailable if unsafe { suite_zero_direct_total() } != 0 => "MEMORY FAIL ZERO TOTAL",
+                Error::Invalid => "MEMORY FAIL INVALID",
+                _ => "MEMORY FAIL QUERY",
+            })?;
             match step {
                 136 => true,
                 137 => m.total_bytes > 0,
@@ -64,6 +68,7 @@ fn storage(step: usize) -> Check {
 }
 
 extern "C" {
+    fn suite_zero_direct_total() -> core::ffi::c_int;
     fn suite_path_error() -> i32;
 }
 

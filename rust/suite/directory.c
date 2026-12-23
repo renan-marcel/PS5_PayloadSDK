@@ -6,12 +6,19 @@
 #include <sys/stat.h>
 #ifdef __linux__
 #include <stdlib.h>
+int suite_mode(void) {
+    const char *mode = getenv("SUITE_MODE");
+    return mode ? atoi(mode) : 0;
+}
+int suite_persist(void) { return getenv("SUITE_REPORT") != NULL; }
 int suite_quick(void) { return getenv("QUICK") != NULL; }
 #define ps5_opendir opendir
 #define ps5_readdir readdir
 #define ps5_closedir closedir
 #else
 #include <ps5platform/libc.h>
+int suite_mode(void) { return SUITE_MODE; }
+int suite_persist(void) { return 1; }
 int suite_quick(void) { return QUICK; }
 #endif
 
