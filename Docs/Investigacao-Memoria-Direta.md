@@ -16,7 +16,7 @@ Revisão analisada: `c8ad50d`. Data: 2026-12-23.
 > - **`ForApp`:** recusada com `0x80020002`.
 > - **Problema 3 da seção 5:** corrigido. O simulador separa título, payload e processo auxiliar. O problema 5 não exige mudança: fim da busca 0 não limita a alocação.
 > - **Decisão do projeto:** manter esse comportamento. O payload usa a memória direta pequena que o sistema oferece. Quem precisa da memória direta completa roda como título (`eboot.bin`).
-> - **API da seção 6:** implementada como `ps5_memory_info_query` em C e `diagnostics::memory_info()` em Rust. Ela difere do esboço em dois pontos. O total e as faixas são respostas separadas, porque o payload tem faixas livres mesmo com total 0. O campo `struct_size` saiu, porque a biblioteca é estática e acompanha os cabeçalhos.
+> - **API da seção 6:** implementada na v1.7.1 como `ps5_memory_info_query` em C e `diagnostics::memory_info()` em Rust. Ela difere do esboço em dois pontos. O total e as faixas são respostas separadas, porque o payload tem faixas livres mesmo com total 0. O campo `struct_size` saiu, porque a biblioteca é estática e acompanha os cabeçalhos.
 > - **Medição da API no 13.60:** em payload, total 0 e 58.556.416 bytes livres em duas faixas. Em título, total de 12.884.901.888 e 12.882.804.736 livres. Os resultados brutos estão em [`memory-info-2026-12-23`](../platform/evidence/memory-info-2026-12-23/). Os problemas 6 e 7 da seção 5 ficam resolvidos na API nova. As funções antigas mantêm o contrato.
 >
 > O texto abaixo é o original, escrito antes dessas medições.
