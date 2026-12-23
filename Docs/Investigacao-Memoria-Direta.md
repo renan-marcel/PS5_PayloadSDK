@@ -15,6 +15,7 @@ Revisão analisada: `c8ad50d`. Data: 2026-12-23.
 > - **Alocação comum:** funciona com blocos de 64 KiB e 2 MiB, com fim da busca 0 ou `INT64_MAX`. É ela que atende a suíte em payload.
 > - **`ForApp`:** recusada com `0x80020002`.
 > - **Problema 3 da seção 5:** corrigido. O simulador separa título, payload e processo auxiliar. O problema 5 não exige mudança: fim da busca 0 não limita a alocação.
+> - **Decisão do projeto:** manter esse comportamento. O payload usa a memória direta pequena que o sistema oferece. Quem precisa da memória direta completa roda como título (`eboot.bin`).
 >
 > O texto abaixo é o original, escrito antes dessas medições.
 
