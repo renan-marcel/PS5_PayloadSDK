@@ -40,4 +40,4 @@ package PPSA99516 suite/native/param.json --wrap=pthread_join /tmp/{main,directo
 
 prospero-clang -O2 -fPIC -Wall -Wextra -Werror -DSDK_REVISION="\"$1\"" \
     -c suite/native/memory-probe/main.c -o /tmp/memory.o
-package PPSA99517 suite/native/memory-probe/param.json /tmp/memory.o
+package PPSA99518 suite/native/memory-probe/param.json /tmp/memory.o

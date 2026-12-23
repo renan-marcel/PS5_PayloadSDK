@@ -17,7 +17,7 @@ docker compose --project-directory $root -f "$root/compose.yaml" build rust
 if ($LASTEXITCODE) { throw 'Rust image failed' }
 docker build --file "$PSScriptRoot/Title.Dockerfile" --build-arg "REVISION=$revision" --output "type=local,dest=$work/dist" "$work/context"
 if ($LASTEXITCODE) { throw 'Native build failed' }
-$titles = 'PPSA99516','PPSA99517'
+$titles = 'PPSA99516','PPSA99518'
 foreach ($id in $titles) {
     $app = "$work/dist/$id"
     $param = Get-Content -Raw "$app/sce_sys/param.json" | ConvertFrom-Json
