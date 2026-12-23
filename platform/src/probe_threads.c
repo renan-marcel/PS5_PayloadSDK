@@ -806,18 +806,18 @@ ps5_platform_probe_topology(ps5_probe_log_fn log, void *context)
    }
    refused += shared_refused;
 
-   /* The calling thread goes back to every CPU it had. */
+   /* The calling thread goes back to every CPU it had, measured above or not. */
 #if defined(__linux__)
    cpu_set_t all;
    CPU_ZERO(&all);
-   for (int i = 0; i < count; i++)
-      CPU_SET(cpus[i], &all);
+   for (int cpu = 0; cpu < 64; cpu++)
+      if (affinity & (1ull << cpu))
+         CPU_SET(cpu, &all);
    pthread_setaffinity_np(pthread_self(), sizeof(all), &all);
 #else
    unsigned char all[32];
    memset(all, 0, sizeof(all));
-   for (int i = 0; i < count; i++)
-      all[cpus[i] / 8] |= (unsigned char)(1u << (cpus[i] % 8));
+   memcpy(all, &affinity, sizeof(affinity));
    ps5_pthread_setaffinity_np(pthread_self(), sizeof(all), all);
 #endif
 
