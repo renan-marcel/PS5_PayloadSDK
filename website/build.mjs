@@ -51,6 +51,7 @@ const pages = [
   ['Rust','rust','Projetos em Rust','Docs/Rust.md',guide],
   ['Rust','exemplos','25 exemplos Rust','rust/samples/README.md'],
   ['Rust','confiabilidade','Correções da v1.2.1','Docs/Rust-v1.2.1.md'],
+  ['Rust','desempenho','Desempenho da v1.4.0','Docs/Rust-v1.4.0.md'],
   ['Rust','relatorios','Modos e relatórios da v1.3.0','Docs/Rust-v1.3.0.md'],
   ['Rust','testes','Suíte de 180 testes','Docs/Rust.md',tests],
   ['Rust','roadmap','Roadmap','Docs/Roadmap.md'],

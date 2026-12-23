@@ -63,6 +63,17 @@ Requer o recurso `alloc` fora dos testes. Reserva `len` bytes no alocador global
 
 [Fonte · rust/ps5-platform/src/heap.rs L11](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/heap.rs#L11)
 
+### `heap::try_resize_buffer`
+
+```rust
+#[cfg(any(feature = "alloc", test))]
+pub fn try_resize_buffer(data: &mut alloc::vec::Vec<u8>, len: usize) -> Result<(), alloc::collections::TryReserveError>
+```
+
+Requer `alloc`. Preserva o prefixo, zera bytes reexpostos e mantém a capacidade ao reduzir. Se a reserva falhar, o vetor permanece íntegro.
+
+[Fonte · rust/ps5-platform/src/heap.rs L20](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/heap.rs#L20)
+
 ### `heap::Ps5Heap::alloc`
 
 ```rust
@@ -71,7 +82,7 @@ unsafe fn alloc(&self, layout: Layout) -> *mut u8
 
 Recebe tamanho e alinhamento em `layout`. Devolve o endereço do bloco ou um ponteiro nulo.
 
-[Fonte · rust/ps5-platform/src/heap.rs L30](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/heap.rs#L30) · Trait `GlobalAlloc`
+[Fonte · rust/ps5-platform/src/heap.rs L53](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/heap.rs#L53) · Trait `GlobalAlloc`
 
 ### `heap::Ps5Heap::dealloc`
 
@@ -81,7 +92,7 @@ unsafe fn dealloc(&self, ptr: *mut u8, _: Layout)
 
 Exige `ptr` vivo do mesmo alocador e o `Layout` original. O bloco fica inválido após a liberação.
 
-[Fonte · rust/ps5-platform/src/heap.rs L35](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/heap.rs#L35) · Trait `GlobalAlloc`
+[Fonte · rust/ps5-platform/src/heap.rs L58](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/heap.rs#L58) · Trait `GlobalAlloc`
 
 ### `heap::stats`
 
@@ -91,7 +102,7 @@ pub fn stats() -> HeapStats
 
 Retorna uma cópia aproximada de `HeapStats`. O tipo é reexportado de ps5_sys. Os contadores podem mudar durante a consulta.
 
-[Fonte · rust/ps5-platform/src/heap.rs L42](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/heap.rs#L42)
+[Fonte · rust/ps5-platform/src/heap.rs L65](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/heap.rs#L65)
 
 ### `heap::trim`
 
@@ -101,7 +112,7 @@ pub fn trim()
 
 Solicita a devolução de memória ociosa das arenas. Não garante uma quantidade mínima liberada.
 
-[Fonte · rust/ps5-platform/src/heap.rs L50](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/heap.rs#L50)
+[Fonte · rust/ps5-platform/src/heap.rs L73](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/heap.rs#L73)
 
 ## ps5_platform::fs
 
