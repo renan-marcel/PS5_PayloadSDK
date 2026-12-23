@@ -40,6 +40,22 @@ class Reports(unittest.TestCase):
             path.write_text(source.read_text().replace(",payload", ",native"))
             with self.assertRaises(ValueError):
                 validate(path)
+            # A join failure after the memory steps must stay visible.
+            late = [line.split(",") for line in source.read_text().splitlines()]
+            for row in late[1:]:
+                if row[4] == "180":
+                    row[6], row[7], row[9] = "failed", "sent", "SYNC FAIL JOIN"
+                elif int(row[4]) > 180:
+                    row[6], row[9] = "skipped", "PULADA"
+            path.write_text("\n".join(map(",".join, late)))
+            data = validate(path)
+            self.assertEqual((data["failed"], data["skipped"]), ([180], list(range(181, 196))))
+            self.assertEqual(data["unsupported"], list(range(136, 141)))
+            # Without a failure, a skipped capability step is still inconsistent.
+            late[180][6], late[180][9] = "ok", ""
+            path.write_text("\n".join(map(",".join, late)))
+            with self.assertRaises(ValueError):
+                validate(path)
 
     def test_modes(self):
         for mode in ("detailed", "grouped", "silent"):
