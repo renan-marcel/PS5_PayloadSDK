@@ -1,12 +1,12 @@
 # Uso do PS5_PayloadSDK em projetos Rust
 
-## Rust SDK v1.6.0 em desenvolvimento
+## Rust SDK v1.7.0
 
-Veja os [perfis, a memória flexível e o título nativo da v1.6.0](Rust-v1.6.0.md). Esta branch inclui as [correções da v1.2.1](Rust-v1.2.1.md), os [modos, relatórios e monitor do PS5Launcher](Rust-v1.3.0.md), as [otimizações de memória e concorrência da v1.4.0](Rust-v1.4.0.md) e o [diagnóstico e a comparação de relatórios da v1.5.0](Rust-v1.5.0.md). A versão publicada continua na v1.2.0.
+A [v1.7.0](releases/v1.7.0.md) executa as 195 etapas em um título nativo. Veja também os [perfis, a memória flexível e o título nativo da v1.6.0](Rust-v1.6.0.md). A versão inclui as [correções da v1.2.1](Rust-v1.2.1.md), os [modos, relatórios e monitor do PS5Launcher](Rust-v1.3.0.md), as [otimizações de memória e concorrência da v1.4.0](Rust-v1.4.0.md) e o [diagnóstico e a comparação de relatórios da v1.5.0](Rust-v1.5.0.md).
 
 Os [exemplos Rust](../rust/samples/README.md) acompanham as 24 pastas de exemplos nativos. O comando `.\rust\samples\build.ps1` gera os executáveis em uma pasta separada da suíte. Comece por `hello_world.elf` para verificar as notificações.
 
-Consulte as [notas da versão estável](releases/v1.2.0.md) para instalação, migração e compatibilidade. O usuário confirmou que as 135 etapas da v1.0.0-rc.1 passaram no PS5.
+Consulte as [notas da versão estável](releases/v1.7.0.md) para instalação, migração e compatibilidade. O usuário confirmou que as 135 etapas da v1.0.0-rc.1 passaram no PS5.
 
 ### Estabilidade e API pública
 
@@ -366,7 +366,7 @@ Há uma pausa programada de quatro segundos entre avisos. A suíte completa tem 
 [193/195] CAPABILITY POLICY OK
 [194/195] MEMORY DIAGNOSTIC OK
 [195/195] CAPABILITY REPORT OK
-TOTAL 195 | OK 195 | FALHAS 0 | PULADAS 0 | v1.6.0 | 780350ms | HEAP 65536B | REF Ab3xY7
+TOTAL 195 | OK 195 | FALHAS 0 | PULADAS 0 | v1.7.0 | 780350ms | HEAP 65536B | REF Ab3xY7
 ```
 
 ### Resumo final
@@ -454,7 +454,7 @@ O Docker simula uma falha de ftruncate e exige TRUNCATE FAIL RESIZE na etapa 20.
 
 ### Etapas 12 a 16 — diretórios
 
-O [código Rust](../rust/suite/src/directory.rs) e o [adaptador C](../rust/suite/directory.c) usam um diretório temporário exclusivo em /user/temp. O teste abre arquivos com criação exclusiva e usa ps5_opendir e ps5_readdir na plataforma.
+O [código Rust](../rust/suite/src/directory.rs) e o [adaptador C](../rust/suite/directory.c) usam um diretório temporário exclusivo em `/user/temp` no payload e em `/app0` no título. O teste abre arquivos com criação exclusiva e usa ps5_opendir e ps5_readdir na plataforma.
 
 | Etapa | Verificação |
 | --- | --- |
@@ -529,7 +529,7 @@ O build local passou nos testes unitários, no teste integrado com o simulador L
 
 ### Etapa 8 — arquivos temporários
 
-O [exemplo filesystem](../rust/filesystem/src/lib.rs) usa [TempFile](../rust/ps5-platform/src/fs.rs) para criar um arquivo exclusivo em `/user/temp/rust-sdk-XXXXXX`. Como em [tmpfile.c](../libc/tmpfile.c), o teste remove a entrada do diretório assim que obtém o descritor. Grava nove bytes binários pelo descritor aberto, volta ao início, compara o conteúdo, verifica o fim do arquivo e fecha o descritor. O teste não cobre persistência após reabertura.
+O [exemplo filesystem](../rust/filesystem/src/lib.rs) usa [TempFile](../rust/ps5-platform/src/fs.rs) para criar um arquivo exclusivo `rust-sdk-XXXXXX` em `/user/temp`. Em um título, onde essa pasta não existe, a API usa `/download0` ou `/app0`. Como em [tmpfile.c](../libc/tmpfile.c), o teste remove a entrada do diretório assim que obtém o descritor. Grava nove bytes binários pelo descritor aberto, volta ao início, compara o conteúdo, verifica o fim do arquivo e fecha o descritor. O teste não cobre persistência após reabertura.
 
 No Docker, a aplicação usou arquivos reais do Linux e simulou a notificação. O teste confirmou a falha esperada sem o diretório e o sucesso com ele presente, sem deixar um arquivo novo nem alterar o arquivo de controle. O ELF passou na verificação de alinhamento de 16 KiB. O usuário confirmou **Rust - FILESYSTEM OK** no PS5.
 
@@ -537,7 +537,7 @@ Em caso de erro, o sufixo de `FS FAIL` identifica a operação.
 
 | Sufixo | Significado |
 | --- | --- |
-| CREATE | Não foi possível criar o arquivo em /user/temp |
+| CREATE | Não foi possível criar o arquivo em nenhuma das pastas temporárias |
 | UNLINK | Falha ao remover a entrada do diretório. Pode ter restado um arquivo vazio com prefixo rust-sdk- |
 | WRITE | Falha de escrita |
 | SEEK | Falha ao voltar ao início |
