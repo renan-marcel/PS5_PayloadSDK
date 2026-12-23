@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from read_suite import validate, watch
+from read_suite import validate, watch, report_ids, fetch_report
 
 REPORTS = Path(sys.argv.pop(1)) if __name__ == "__main__" and len(sys.argv) > 1 else None
 
@@ -17,6 +17,9 @@ class Reports(unittest.TestCase):
             data = validate(REPORTS / (mode + ".csv"))
             self.assertEqual((data["mode"], data["ok"]), (mode, 180))
         self.assertEqual(validate(REPORTS / "quick.csv")["ok"], 15)
+        zero = validate(REPORTS / "zero.csv")
+        self.assertEqual(zero["failed"], [136])
+        self.assertEqual(zero["skipped"], [137, 138, 139, 140])
         joined = validate(REPORTS / "join.csv")
         self.assertEqual(joined["failed"], [9])
         self.assertEqual(joined["skipped"], list(range(10, 181)))
@@ -37,6 +40,28 @@ class Reports(unittest.TestCase):
                 path.write_text("\n".join(damaged))
                 with self.assertRaises(ValueError):
                     validate(path)
+
+    def test_only_new_csv(self):
+        class Server:
+            def retrlines(self, cmd, callback):
+                self.list_cmd = cmd
+                callback("drwx------ 1 ps5 ps5 0 rust-suite-Aa1234")
+                callback("drwx------ 1 ps5 ps5 0 other-rust-suite-Ab1234")
+            def retrbinary(self, cmd, callback):
+                self.read_cmd = cmd
+                callback(b"example")
+        ftp = Server()
+        self.assertEqual(report_ids(ftp), {"Aa1234"})
+        self.assertEqual(ftp.list_cmd, "LIST /user/temp")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            with self.assertRaises(ValueError):
+                fetch_report(ftp, root, "../foo")
+            fetch_report(ftp, root, "Aa1234")
+            self.assertEqual(ftp.read_cmd, "RETR /user/temp/rust-suite-Aa1234/report.csv")
+            self.assertEqual((root / "rust-suite-Aa1234/report.csv").read_bytes(), b"example")
+            with self.assertRaises(FileExistsError):
+                fetch_report(ftp, root, "Aa1234")
 
     @patch("read_suite.time.sleep")
     def test_monitor(self, sleep):

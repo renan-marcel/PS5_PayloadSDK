@@ -55,6 +55,9 @@ grep -F ',12,DIRECTORY OK,ok,failed,' /out/reports/missed.csv
 case_run miss-group 1 180 48000 4 MISS_GROUP=1
 case_run miss-summary 2 180 0 4 MISS_RAW_SUMMARY=1
 grep -F 'TOTAL 180 | OK 179 | FALHAS 1 | PULADAS 0 | IDs 04' /out/reports/miss-summary.txt
+case_run zero 1 180 48000 136 ZERO_TOTAL=1
+grep -F 'TOTAL 180 | OK 175 | FALHAS 1 | PULADAS 4 | IDs 136' /out/reports/zero.txt
+grep -F '[136/180] MEMORY FAIL ZERO TOTAL' /out/reports/zero.txt
 case_run join 1 180 48000 9 FAIL_JOIN=1
 grep -F 'TOTAL 180 | OK 8 | FALHAS 1 | PULADAS 171 | IDs 09' /out/reports/join.txt
 case_run storage 2 180 0 182 FAIL_SAVE=1

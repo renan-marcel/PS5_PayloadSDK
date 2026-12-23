@@ -377,6 +377,7 @@ pub extern "C" fn main(_: c_int, _: *mut *mut c_char, _: *mut *mut c_char) -> c_
         let step = i + 1;
         let blocked = unsafe_to_continue || match step {
             13..=15 | 18..=21 | 53 | 79..=82 => !passed[step - 1],
+            137..=140 => !passed[136],
             83 => false, // Cleanup is safe even if creation or its notification failed.
             16 => !passed[12], // Still clean up after a failed write, list or rename.
             _ => false,

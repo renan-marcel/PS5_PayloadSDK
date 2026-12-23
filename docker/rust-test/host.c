@@ -69,7 +69,7 @@ int __wrap_open(const char *path, int flags, ...) {
     return __real_open(path, flags, mode);
 }
 bool ps5_memory_query(struct ps5_memory_stats *out) {
-    if (notified == 135 && getenv("FAIL_MEMORY")) return false;
+    if (notified == 135 && (getenv("FAIL_MEMORY") || getenv("ZERO_TOTAL"))) return false;
     *out = (struct ps5_memory_stats){ 131072, 65536, 32768, 16384, 2 };
     if (notified == 138 && getenv("INVALID_MEMORY")) out->largest_bytes = 65537;
     return true;

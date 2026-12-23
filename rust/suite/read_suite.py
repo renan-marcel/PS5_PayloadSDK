@@ -1,6 +1,9 @@
 """Validate a suite CSV locally or correlate a fresh report with PS5Launcher."""
 import argparse
 import csv
+import ftplib
+from contextlib import contextmanager
+from urllib.parse import urlsplit
 from http.client import HTTPConnection, HTTPException
 import json
 from pathlib import Path
@@ -78,12 +81,56 @@ def launcher(host, path):
         conn.close()
 
 
-def watch(root, host, timeout, ref=None, revision=None, get=launcher):
+@contextmanager
+def console_ftp(host, port):
+    # Use the same console as the launcher and the existing anonymous service.
+    with ftplib.FTP(timeout=8) as ftp:
+        ftp.connect(urlsplit("//" + host).hostname, port)
+        ftp.login()
+        yield ftp
+
+
+def report_ids(ftp):
+    ids = set()
+
+    def collect(line):
+        match = re.search(r"(?:^|\s)rust-suite-([A-Za-z0-9]{6})$", line)
+        if match:
+            ids.add(match[1])
+
+    ftp.retrlines("LIST /user/temp", collect)
+    return ids
+
+
+def fetch_report(ftp, root, run):
+    if not re.fullmatch(r"[A-Za-z0-9]{6}", run):
+        raise ValueError("REF inválida")
+    name = "rust-suite-" + run
+    data = bytearray()
+
+    def append(block):
+        if len(data) + len(block) > 128 * 1024:
+            raise ValueError("CSV maior que o limite esperado")
+        data.extend(block)
+
+    ftp.retrbinary(f"RETR /user/temp/{name}/report.csv", append)
+    directory = root / name
+    directory.mkdir(exist_ok=False)
+    pending = directory / "pending"
+    with pending.open("xb") as stream:
+        stream.write(data)
+    pending.rename(directory / "report.csv")
+
+
+def watch(root, host, timeout, ref=None, revision=None, get=launcher, ftp_port=None):
     if not root.is_dir():
         raise ValueError("Informe a pasta que espelha /user/temp")
     def reports():
         return set(root.glob("rust-suite-??????/report.csv"))
     seen = reports()
+    if ftp_port:
+        with console_ftp(host, ftp_port) as ftp:
+            previous = report_ids(ftp)
     events = get(host, "/api/events?after=0")["events"]
     cursor = max((event["id"] for event in events), default=0)
     deadline = time.monotonic() + timeout
@@ -102,6 +149,18 @@ def watch(root, host, timeout, ref=None, revision=None, get=launcher):
                 if event["level"] == "info" and event["message"].startswith(
                         ("suite.elf iniciado (PID ", "suite.elf foi executado e já terminou.")):
                     observed = True
+        if ftp_port:
+            if not (observed and payload and payload["state"] == "stopped"):
+                time.sleep(1)
+                continue
+            with console_ftp(host, ftp_port) as ftp:
+                new = report_ids(ftp) - previous
+                if ref:
+                    new &= {ref}
+                if len(new) != 1:
+                    raise ValueError("Esperado um único relatório novo no FTP do PS5")
+                fetch_report(ftp, root, new.pop())
+            ftp_port = None
         fresh = reports() - seen
         if ref:
             fresh = {p for p in fresh if p.parent.name == "rust-suite-" + ref}
@@ -124,16 +183,19 @@ def main():
     source.add_argument("--file", type=Path)
     source.add_argument("--watch", type=Path)
     parser.add_argument("--launcher", help="host:porta do PS5Launcher, por exemplo 192.168.1.177:8744")
+    parser.add_argument("--ftp-port", type=int, help="Porta FTP anônima do console para obter somente o CSV da execução")
     parser.add_argument("--timeout", type=int, default=900)
     parser.add_argument("--ref")
     parser.add_argument("--revision")
     args = parser.parse_args()
+    if args.ftp_port is not None and (not args.watch or not 1 <= args.ftp_port <= 65535):
+        parser.error("--ftp-port requer --watch e uma porta de 1 a 65535")
     if args.watch and not args.launcher:
         parser.error("--watch requer --launcher")
     try:
         result = (validate(args.file, args.ref, args.revision) if args.file else
-                  watch(args.watch, args.launcher, args.timeout, args.ref, args.revision))
-    except (ValueError, OSError, HTTPException, csv.Error, KeyError, TypeError) as error:
+                  watch(args.watch, args.launcher, args.timeout, args.ref, args.revision, ftp_port=args.ftp_port))
+    except (ValueError, OSError, EOFError, ftplib.Error, HTTPException, csv.Error, KeyError, TypeError) as error:
         print(f"Validação inconclusiva. {error}", file=sys.stderr)
         return 2
     print(json.dumps(result, ensure_ascii=False))

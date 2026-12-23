@@ -1,6 +1,6 @@
 # Rust SDK v1.3.0 — modos da suíte e relatórios
 
-Esta implementação incorpora as [correções da v1.2.1](Rust-v1.2.1.md). A tag estável permanece na v1.2.0. A validação física dos novos modos no console está pendente.
+Esta implementação incorpora as [correções da v1.2.1](Rust-v1.2.1.md). A tag estável permanece na v1.2.0. No PS5 com firmware 13.60, o primeiro teste agrupado registrou 49,903 s, 175 aprovações e 5 falhas relacionadas à memória. A consulta de diagnóstico retornou zero para o total de memória direta. Quando isso acontece, a versão revisada informa MEMORY FAIL ZERO TOTAL na etapa 136 e pula 137–140. Não interprete indisponibilidade como memória livre igual a zero.
 
 ## Escolher o modo
 
@@ -34,7 +34,7 @@ Para exigir um commit específico, acrescente `--revision` seguido do hash compl
 
 ## Acompanhar pelo PS5Launcher
 
-O PS5Launcher 0.2.0 disponibiliza o estado e os eventos por HTTP. A leitura do CSV requer acesso separado a uma pasta local ou montada que espelhe `/user/temp` preservando os subdiretórios. Se a pasta não estiver disponível, use o modo de arquivo acima.
+O PS5Launcher 0.2.0 disponibiliza o estado e os eventos por HTTP. Sem FTP, a leitura automática do CSV requer acesso separado a uma pasta local ou montada que espelhe `/user/temp` preservando os subdiretórios. Se a pasta não estiver disponível, use o modo de arquivo acima.
 
 1. Antes de iniciar a suíte, abra o monitor em uma rede de confiança e substitua a pasta pela raiz do espelho.
 2. Quando aparecer a mensagem de prontidão, envie e inicie `suite.elf` no PS5Launcher.
@@ -45,6 +45,17 @@ python -B rust/suite/read_suite.py --watch X:\user\temp --launcher 192.168.1.177
 ```
 
 O monitor exige evidência de execução, estado final parado e um CSV novo. Use uma execução por vez. Ele correlaciona os eventos e o surgimento do arquivo, sem obter do launcher um vínculo entre PID e REF. Se houver dúvida, compare a referência com a TV. A falta de resultado, a ambiguidade ou um arquivo incompleto impedem a aprovação.
+
+### Coleta opcional por FTP
+
+Se o mesmo PS5 já oferecer FTP anônimo, o monitor pode baixar o CSV em uma pasta local. Use somente em rede de confiança, pois HTTP e FTP não criptografam o tráfego. Inicie o monitor antes da suíte. O exemplo usa a revisão do checkout que gerou o ELF. Se o checkout mudou após um merge, use o hash registrado em `sdk-revision.txt`.
+
+```powershell
+New-Item -ItemType Directory -Force C:\Dev\output\reports
+python -B rust/suite/read_suite.py --watch C:\Dev\output\reports --launcher 192.168.1.177:8744 --ftp-port 2121 --revision (git rev-parse HEAD)
+```
+
+O monitor lista os diretórios da suíte em `/user/temp` antes e depois da execução, baixa somente o novo `report.csv` e preserva o arquivo remoto. Se houver mais de um diretório novo, nenhum download automático é feito. A opção exige uma pasta de destino existente. Uma REF já gravada não é sobrescrita.
 
 ## Verificação automatizada
 
