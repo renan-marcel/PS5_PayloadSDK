@@ -17,17 +17,22 @@ docker compose --project-directory $root -f "$root/compose.yaml" build rust
 if ($LASTEXITCODE) { throw 'Rust image failed' }
 docker build --file "$PSScriptRoot/Title.Dockerfile" --build-arg "REVISION=$revision" --output "type=local,dest=$work/dist" "$work/context"
 if ($LASTEXITCODE) { throw 'Native build failed' }
-$app = "$work/dist/PPSA99516"
-$param = Get-Content -Raw "$app/sce_sys/param.json" | ConvertFrom-Json
-if ($param.titleId -ne 'PPSA99516') { throw 'Unexpected title ID' }
-$hashes = Get-Content "$work/dist/title.sha256"
-foreach ($name in 'eboot.bin','sce_sys/param.json','sce_module/libc.prx') {
-    $hash = (Get-FileHash -LiteralPath "$app/$name").Hash
-    if ($hashes -notcontains "$hash  $name") { throw "Checksum mismatch for $name" }
+$titles = 'PPSA99516','PPSA99517'
+foreach ($id in $titles) {
+    $app = "$work/dist/$id"
+    $param = Get-Content -Raw "$app/sce_sys/param.json" | ConvertFrom-Json
+    if ($param.titleId -ne $id) { throw "Unexpected title ID in $id" }
+    $hashes = Get-Content "$work/dist/$id.sha256"
+    foreach ($name in 'eboot.bin','sce_sys/param.json','sce_module/libc.prx') {
+        $hash = (Get-FileHash -LiteralPath "$app/$name").Hash
+        if ($hashes -notcontains "$hash  $name") { throw "Checksum mismatch for $id/$name" }
+    }
 }
 $dest = Join-Path $OutputDir $revision
 if (Test-Path -LiteralPath $dest) { throw "Output exists. Verified rebuild in $work/dist" }
 New-Item -ItemType Directory -Path $dest -Force | Out-Null
-Copy-Item -LiteralPath $app -Destination $dest -Recurse
-Copy-Item -LiteralPath "$work/dist/title.sha256","$work/dist/imports.txt" -Destination $dest
-Write-Host "Title $dest/PPSA99516"
+foreach ($id in $titles) {
+    Copy-Item -LiteralPath "$work/dist/$id" -Destination $dest -Recurse
+    Copy-Item -LiteralPath "$work/dist/$id.sha256","$work/dist/$id.imports.txt" -Destination $dest
+    Write-Host "Title $dest/$id"
+}

@@ -7,6 +7,6 @@ ADD sdk.tar /tree/
 RUN bash /tree/platform/tools/setup-sdk.sh /opt/sdk "$REVISION"
 WORKDIR /tree/rust
 RUN SDK_REVISION="$REVISION" RUSTFLAGS="-C relocation-model=pic -C force-unwind-tables=yes" cargo build --offline --locked --release -p suite --target x86_64-unknown-freebsd
-RUN bash /tree/docker/rust-test/title.sh
+RUN bash /tree/docker/rust-test/title.sh "$REVISION"
 FROM scratch
 COPY --from=build /out/ /
