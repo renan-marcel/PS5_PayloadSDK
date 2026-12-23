@@ -38,6 +38,7 @@ mod extension;
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 extern "C" {
+    fn suite_join_failed() -> bool;
     fn suite_quick() -> c_int;
     fn c_check_entry(entry: extern "C" fn(c_int, *mut *mut c_char, *mut *mut c_char) -> c_int) -> i32;
     fn c_check_sum() -> i32;
@@ -375,9 +376,7 @@ pub extern "C" fn main(_: c_int, _: *mut *mut c_char, _: *mut *mut c_char) -> c_
             _ => check(step),
         };
         // A failed join leaves worker state uncertain. Do not start further tests.
-        if let Err(reason) = result {
-            unsafe_to_continue |= reason.ends_with("FAIL JOIN");
-        }
+        unsafe_to_continue |= unsafe { suite_join_failed() };
         let mut line = Line::new();
         let _ = write!(line, "[{:02}/{}] {}", step, LABELS.len(), result.err().unwrap_or(label));
         let sent = if step == 4 { raw_notify(line.text()) } else { notify(line.text()).is_ok() };
@@ -386,8 +385,10 @@ pub extern "C" fn main(_: c_int, _: *mut *mut c_char, _: *mut *mut c_char) -> c_
             let _ = write!(retry, "[{:02}/{}] {}", step, LABELS.len(), result.err().unwrap_or("NOTIFY FAIL"));
             raw_notify(retry.text());
         }
-        passed[step] = !blocked && result.is_ok() && sent;
-        report.record(step, blocked, passed[step]);
+        // Only functional failures invalidate prerequisites. A lost alert
+        // still counts in the summary, including the raw notification test.
+        passed[step] = !blocked && result.is_ok();
+        report.record(step, blocked, passed[step] && sent);
         pause();
     }
     let elapsed = start.and_then(|t| t.elapsed().ok()).map(|d| d.as_millis());

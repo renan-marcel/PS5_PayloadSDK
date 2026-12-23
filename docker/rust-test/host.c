@@ -53,6 +53,21 @@ void ps5_heap_trim(void) {
 struct request { unsigned char reserved[45]; char message[3075]; };
 #ifdef SUITE
 #include <pthread.h>
+#include <errno.h>
+#include <stdarg.h>
+int __real_open(const char *, int, ...);
+int __wrap_open(const char *path, int flags, ...) {
+    if (notified == 161 && getenv("MISSING_ERROR")) {
+        errno = !strcmp(getenv("MISSING_ERROR"), "io") ? EIO : EACCES;
+        return -1;
+    }
+    if (!(flags & O_CREAT)) return __real_open(path, flags);
+    va_list args;
+    va_start(args, flags);
+    int mode = va_arg(args, int);
+    va_end(args);
+    return __real_open(path, flags, mode);
+}
 bool ps5_memory_query(struct ps5_memory_stats *out) {
     if (notified == 135 && getenv("FAIL_MEMORY")) return false;
     *out = (struct ps5_memory_stats){ 131072, 65536, 32768, 16384, 2 };
@@ -102,6 +117,8 @@ int __wrap_usleep(unsigned micros) {
 }
 int sceKernelSendNotificationRequest(int a, struct request *r, size_t size, int b) {
     if (a || b || !r || size != sizeof *r || live || pauses != 8u * notified) abort();
+    const char *miss = getenv("MISS");
+    if (miss && notified + 1 == atoi(miss) && strstr(r->message, " OK")) return -1;
     if (getenv("FAIL_NOTIFY") && !strcmp(r->message, "[04/180] PS5-SYS OK")) return -1;
     if (getenv("FAIL_VERSION") && !strcmp(r->message, "[61/180] VERSION OK")) return -1;
     if (getenv("FAIL_SUMMARY") && !strncmp(r->message, "LOTE ", 5)) return -1;

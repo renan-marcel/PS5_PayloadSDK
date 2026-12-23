@@ -63,17 +63,39 @@ fn storage(step: usize) -> Check {
     result
 }
 
+extern "C" {
+    fn suite_path_error() -> i32;
+}
+
+// Mirror suite_path_error, never assume Linux and FreeBSD errno numbers match.
+const MISSING: i32 = 1;
+const EXISTS: i32 = 2;
+const NOT_EMPTY: i32 = 3;
+
+fn rejected<T>(result: Result<T, fs::PathError>, cause: i32) -> bool {
+    result.is_err() && unsafe { suite_path_error() } == cause
+}
+
+fn contents(path: &CStr, expected: &[u8]) -> bool {
+    let Ok(mut file) = File::open(path) else { return false; };
+    let mut buf = [0; 4];
+    file.read_exact(&mut buf[..expected.len()]).is_ok()
+        && &buf[..expected.len()] == expected
+        && file.seek_end() == Ok(expected.len() as u64)
+        && file.close().is_ok()
+}
+
 fn file_case(step: usize, root: &CStr, a: &CStr, b: &CStr) -> Check {
     if step == 162 {
-        return File::open(a).is_err().then_some(()).ok_or("MISSING FAIL");
+        return rejected(File::open(a), MISSING).then_some(()).ok_or("MISSING FAIL");
     }
     let valid = if matches!(step, 151 | 152 | 164 | 165) {
         fs::create_dir(a).map_err(|_| "DIR FAIL CREATE")?;
         match step {
             151 => true,
-            152 => fs::create_dir(a).is_err(),
+            152 => rejected(fs::create_dir(a), EXISTS),
             164 => fs::rename(a, b).is_ok() && fs::remove_dir(b).is_ok(),
-            _ => fs::remove_dir(a).is_ok() && fs::remove_dir(a).is_err(),
+            _ => fs::remove_dir(a).is_ok() && rejected(fs::remove_dir(a), MISSING),
         }
     } else {
         let mut file = File::create_new(a).map_err(|_| "PERSIST FAIL CREATE")?;
@@ -82,18 +104,18 @@ fn file_case(step: usize, root: &CStr, a: &CStr, b: &CStr) -> Check {
         let mut buf = [0; 3];
         match step {
             153 => true,
-            154 => File::create_new(a).is_err(),
-            160 => fs::rename(a, b).is_ok() && File::open(a).is_err() && File::open(b).is_ok(),
-            161 => fs::remove_file(a).is_ok() && File::open(a).is_err(),
-            163 => fs::remove_dir(root).is_err(),
+            154 => rejected(File::create_new(a), EXISTS) && contents(a, b"A\0B"),
+            160 => fs::rename(a, b).is_ok() && rejected(File::open(a), MISSING) && contents(b, b"A\0B"),
+            161 => fs::remove_file(a).is_ok() && rejected(File::open(a), MISSING),
+            163 => rejected(fs::remove_dir(root), NOT_EMPTY),
             _ => {
                 let mut f = File::open(a).map_err(|_| "PERSIST FAIL OPEN")?;
                 match step {
                     155 => f.seek_end() == Ok(3),
                     156 => f.read_exact(&mut buf).is_ok() && buf == *b"A\0B",
                     157 => f.seek_to(2).is_ok() && f.read_exact(&mut buf[..1]).is_ok() && buf[0] == b'B',
-                    158 => f.seek_end() == Ok(3) && f.write_all(b"C").is_ok() && f.seek_end() == Ok(4),
-                    159 => f.set_len(1).is_ok() && f.seek_end() == Ok(1),
+                    158 => f.seek_end() == Ok(3) && f.write_all(b"C").is_ok() && f.close().is_ok() && contents(a, b"A\0BC"),
+                    159 => f.set_len(1).is_ok() && f.close().is_ok() && contents(a, b"A"),
                     _ => false,
                 }
             }

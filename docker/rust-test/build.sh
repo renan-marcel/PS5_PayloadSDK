@@ -69,7 +69,7 @@ done
 
 cargo build --release --locked -p suite
 clang -pthread -DSUITE -I/tree/platform/include /tools/host.c probe/main.c suite/directory.c suite/sync.c suite/interop.c \
-    target/release/libsuite.a -Wl,--wrap=usleep,--wrap=pthread_create,--wrap=ftruncate,--wrap=mkstemp -o suite-host
+    target/release/libsuite.a -Wl,--wrap=usleep,--wrap=open,--wrap=pthread_join,--wrap=pthread_create,--wrap=ftruncate,--wrap=mkstemp -o suite-host
 cat > expected.txt <<'EXPECTED'
 [01/180] SUM OK
 [02/180] BUFFER OK
@@ -317,6 +317,12 @@ check_failure() {
         printf '%s %d | OK %d | FALHAS 1 | PULADAS %d | IDs %02d\n' "$mode" "$total" "$((total-1-skip))" "$skip" "$step"
     } | diff -u - <(normalize < "$output")
 }
+for missed in 12 13 17 52 78; do
+    check_failure "$missed" "MISS=$missed" 'NOTIFY FAIL'
+done
+check_failure 9 FAIL_JOIN=1 'THREADS FAIL JOIN' 171
+check_failure 162 MISSING_ERROR=denied 'MISSING FAIL'
+check_failure 162 MISSING_ERROR=io 'MISSING FAIL'
 check_failure 136 FAIL_MEMORY=1 'MEMORY FAIL QUERY'
 check_failure 139 INVALID_MEMORY=1 'MEMORY FAIL QUERY'
 check_failure 144 INVALID_REPORT=1 'REPORT FAIL PLATFORM'
@@ -367,7 +373,7 @@ RUSTFLAGS="-C relocation-model=pic -C force-unwind-tables=yes" \
 prospero-clang -Wl,-u,main "target/$target/release/libreference.a" -lps5platform -o /tmp/reference.elf
 llvm-readelf -l /tmp/reference.elf | grep LOAD
 lib="target/$target/release/libsuite.a"
-prospero-clang -DSUITE -DQUICK="${2:-0}" probe/main.c suite/directory.c suite/sync.c suite/interop.c -Wl,-u,main "$lib" -lps5platform \
+prospero-clang -DSUITE -DQUICK="${2:-0}" probe/main.c suite/directory.c suite/sync.c suite/interop.c -Wl,--wrap=pthread_join,-u,main "$lib" -lps5platform \
     -Wl,-Map=/out/suite.map -o /tmp/suite.full
 # Keep local symbols in the build archive. Only remove non-runtime metadata.
 llvm-nm -n /tmp/suite.full > /out/suite.linked-symbols

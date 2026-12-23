@@ -28,6 +28,15 @@ int suite_expect_open_error(const char *path, int create) {
     return 0;
 }
 
+// Called immediately on the same thread after a failed path operation.
+int suite_path_error(void) {
+    int code = errno;
+    if (code == ENOENT) return 1;
+    if (code == EEXIST) return 2;
+    if (code == ENOTEMPTY) return 3;
+    return 0;
+}
+
 int suite_mkdir(const char *path) {
 #ifdef __linux__
     if (getenv("FAIL_SUBDIR")) return -1;
