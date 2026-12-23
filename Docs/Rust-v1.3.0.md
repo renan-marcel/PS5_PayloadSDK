@@ -2,6 +2,19 @@
 
 Esta implementação incorpora as [correções da v1.2.1](Rust-v1.2.1.md). A tag estável permanece na v1.2.0. No PS5 com firmware 13.60, o primeiro teste agrupado registrou 49,903 s, 175 aprovações e 5 falhas relacionadas à memória. A consulta de diagnóstico retornou zero para o total de memória direta. Quando isso acontece, a versão revisada informa MEMORY FAIL ZERO TOTAL na etapa 136 e pula 137–140. Não interprete indisponibilidade como memória livre igual a zero.
 
+## Validação física no firmware 13.60
+
+Em 23/12/2026, o PS5Launcher 0.2.0 executou os ELFs do commit `77a8834`. A coleta por FTP confirmou a revisão e os IDs no CSV.
+
+| REF | Modo | Resultado |
+| --- | --- | --- |
+| CIIPle | Grouped, suíte completa | 175 OK, falha 136, puladas 137–140, 49.928 ms incluindo 48.000 ms de pausas |
+| CSeam1 | Silent com -Quick | 15 OK nas etapas 166–180, sem falhas ou etapas puladas |
+
+Os dois relatórios registraram entrega do resumo e nenhum aviso perdido. A etapa 136 continua pendente. O resultado zero refere-se à leitura do SDK nesse contexto. A causa subjacente permanece desconhecida. Nenhuma leitura foi substituída por estimativa.
+
+O launcher pode classificar uma execução curta como aviso quando o processo termina antes da descoberta do PID. O leitor também reconhece essa mensagem e exige um novo CSV válido para concluir a validação.
+
 ## Escolher o modo
 
 No PowerShell, a partir da raiz do projeto, escolha um comando. Cada compilação gera um único `C:\Dev\output\suite.elf`. O modo fica embutido no executável.

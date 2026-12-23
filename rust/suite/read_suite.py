@@ -146,8 +146,11 @@ def watch(root, host, timeout, ref=None, revision=None, get=launcher, ftp_port=N
                 if event["id"] <= cursor:
                     continue
                 cursor = event["id"]
-                if event["level"] == "info" and event["message"].startswith(
-                        ("suite.elf iniciado (PID ", "suite.elf foi executado e já terminou.")):
+                # PS5Launcher 0.2.0 reports very short runs as warnings.
+                started = event["level"] == "info" and event["message"].startswith("suite.elf iniciado (PID ")
+                finished = (event["level"] in ("info", "warning")
+                            and event["message"] == "suite.elf foi executado e já terminou.")
+                if started or finished:
                     observed = True
         if ftp_port:
             if not (observed and payload and payload["state"] == "stopped"):

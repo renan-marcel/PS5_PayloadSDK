@@ -75,7 +75,7 @@ class Reports(unittest.TestCase):
                 if url.endswith("after=0"):
                     return {"events": [{"id": 1}]}
                 if url.endswith("after=1"):
-                    return {"events": [{"id": 2, "level": "info",
+                    return {"events": [{"id": 2, "level": "warning",
                                         "message": "suite.elf foi executado e já terminou."}]}
                 path.write_bytes(source.read_bytes())
                 return {"firmware": "test", "payloads": [{"name": "suite.elf", "state": "stopped"}]}
