@@ -39,6 +39,7 @@ def validate(path, ref=None, revision=None):
     if first["summary_delivery"] not in ("sent", "retry", "failed"):
         raise ValueError("Estado de resumo inválido")
     failed, skipped, missed = [], [], []
+    issues = {}
     for step, row in enumerate(rows, 181 - len(rows)):
         if None in row or None in row.values() or row["step"] != str(step):
             raise ValueError(f"Sequência ou colunas inválidas na etapa {step}")
@@ -54,6 +55,9 @@ def validate(path, ref=None, revision=None):
             raise ValueError(f"Aviso ausente em {step}")
         if (row["result"] == "ok") != (row["reason"] == ""):
             raise ValueError(f"Motivo inconsistente em {step}")
+        if row["result"] != "ok" or row["delivery"] == "failed":
+            issues[str(step)] = dict(result=row["result"], reason=row["reason"],
+                                     missed=row["delivery"] == "failed")
         if row["delivery"] == "failed":
             missed.append(step)
         if row["result"] == "skipped":
@@ -62,10 +66,27 @@ def validate(path, ref=None, revision=None):
             failed.append(step)
     return dict(ref=first["run"], version=first["version"], revision=first["revision"],
                 mode=mode, total=len(rows), ok=len(rows)-len(failed)-len(skipped),
-                failed=failed, skipped=skipped, missed=missed,
+                failed=failed, skipped=skipped, missed=missed, issues=issues,
                 elapsed_ms=int(first["elapsed_ms"]) if first["elapsed_ms"] else None,
                 planned_pause_ms=int(first["planned_pause_ms"]),
                 peak_bytes=int(first["heap_peak_bytes"]), summary_delivery=first["summary_delivery"])
+
+
+def compare(current, baseline):
+    """Compare issue states by stable step ID without changing the exit code."""
+    if (current["mode"], current["total"]) != (baseline["mode"], baseline["total"]):
+        raise ValueError("A comparação exige o mesmo modo e a mesma quantidade de etapas")
+    before, after = baseline["issues"], current["issues"]
+    shared = before.keys() & after.keys()
+    elapsed = None
+    if current["elapsed_ms"] is not None and baseline["elapsed_ms"] is not None:
+        elapsed = current["elapsed_ms"] - baseline["elapsed_ms"]
+    return dict(baseline_ref=baseline["ref"], baseline_revision=baseline["revision"],
+                new=sorted(map(int, after.keys() - before.keys())),
+                resolved=sorted(map(int, before.keys() - after.keys())),
+                persistent=sorted(int(k) for k in shared if before[k] == after[k]),
+                changed=sorted(int(k) for k in shared if before[k] != after[k]),
+                summary_before=baseline["summary_delivery"], elapsed_delta_ms=elapsed)
 
 
 def launcher(host, path):
@@ -190,14 +211,18 @@ def main():
     parser.add_argument("--timeout", type=int, default=900)
     parser.add_argument("--ref")
     parser.add_argument("--revision")
+    parser.add_argument("--baseline", type=Path, help="CSV anterior do mesmo modo e conjunto de etapas")
     args = parser.parse_args()
     if args.ftp_port is not None and (not args.watch or not 1 <= args.ftp_port <= 65535):
         parser.error("--ftp-port requer --watch e uma porta de 1 a 65535")
     if args.watch and not args.launcher:
         parser.error("--watch requer --launcher")
     try:
+        baseline = validate(args.baseline) if args.baseline else None
         result = (validate(args.file, args.ref, args.revision) if args.file else
                   watch(args.watch, args.launcher, args.timeout, args.ref, args.revision, ftp_port=args.ftp_port))
+        if baseline is not None:
+            result["comparison"] = compare(result, baseline)
     except (ValueError, OSError, EOFError, ftplib.Error, HTTPException, csv.Error, KeyError, TypeError) as error:
         print(f"Validação inconclusiva. {error}", file=sys.stderr)
         return 2

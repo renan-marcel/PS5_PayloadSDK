@@ -53,6 +53,7 @@ pub type Mode = u16;
 pub type Mode = u32;
 
 extern "C" {
+    pub fn ps5_memory_query_ex(out: *mut MemoryStats, raw_total: *mut i64) -> bool;
     pub fn ps5_memory_query(out: *mut MemoryStats) -> bool;
     pub fn ps5_platform_report(line: *mut core::ffi::c_char, size: usize) -> c_int;
     pub fn open(path: *const core::ffi::c_char, flags: c_int, ...) -> c_int;

@@ -1,6 +1,6 @@
 use crate::Check;
 use core::{ffi::CStr, time::Duration};
-use ps5_platform::{diagnostics::{memory, report, Error}, fs::{self, File}, sync::*, thread};
+use ps5_platform::{diagnostics::{memory_detailed, MemoryError, report, Error}, fs::{self, File}, sync::*, thread};
 
 // Capture once per run, never cache the public API across calls.
 pub struct Snapshots {
@@ -18,10 +18,11 @@ impl Snapshots {
 pub fn check(step: usize, snapshots: &mut Snapshots) -> Check {
     let valid = match step {
         136 => {
-            let m = memory().map_err(|err| match err {
-                Error::Unavailable if unsafe { suite_zero_direct_total() } != 0 => "MEMORY FAIL ZERO TOTAL",
-                Error::Invalid => "MEMORY FAIL INVALID",
-                _ => "MEMORY FAIL QUERY",
+            let m = memory_detailed().map_err(|err| match err {
+                MemoryError::ZeroTotal => "MEMORY FAIL ZERO TOTAL",
+                MemoryError::Invalid => "MEMORY FAIL INVALID",
+                MemoryError::Size(_) => "MEMORY FAIL SIZE",
+                MemoryError::Ranges => "MEMORY FAIL QUERY",
             })?;
             snapshots.memory = Some(m);
             true
@@ -89,7 +90,6 @@ fn storage(step: usize) -> Check {
 }
 
 extern "C" {
-    fn suite_zero_direct_total() -> core::ffi::c_int;
     fn suite_path_error() -> i32;
 }
 

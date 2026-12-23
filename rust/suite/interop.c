@@ -28,16 +28,3 @@ size_t suite_strlen(const char *s) { return strlen(s); }
 void suite_sort(int32_t *values, size_t count, int (*cmp)(const void *, const void *)) {
     qsort(values, count, sizeof *values, cmp);
 }
-
-#ifndef __linux__
-#include <ps5platform/kernel.h>
-#endif
-
-// Diagnostic only. A failed snapshot never becomes a successful zero reading.
-int suite_zero_direct_total(void) {
-#ifdef __linux__
-    return getenv("ZERO_TOTAL") != NULL;
-#else
-    return sceKernelGetDirectMemorySize() == 0;
-#endif
-}

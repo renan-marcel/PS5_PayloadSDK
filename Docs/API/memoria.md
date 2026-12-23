@@ -160,6 +160,16 @@ struct ps5_memory_stats {
 
 [Fonte · platform/include/ps5platform/memory.h L10](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/platform/include/ps5platform/memory.h#L10)
 
+### `ps5_memory_query_ex`
+
+```c
+bool ps5_memory_query_ex(struct ps5_memory_stats *stats, int64_t *raw_total);
+```
+
+Preenche `stats` com o mesmo contrato de ps5_memory_query. Com `stats` válido, `raw_total` opcional recebe o retorno assinado da consulta de tamanho mesmo em caso de falha. Use armazenamento separado e descarte `stats` se retornar false.
+
+[Fonte · platform/include/ps5platform/memory.h L18](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/platform/include/ps5platform/memory.h#L18) · [Implementação](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/platform/src/memory.c#L11)
+
 ### `ps5_memory_query`
 
 ```c
@@ -168,7 +178,7 @@ bool ps5_memory_query(struct ps5_memory_stats *stats);
 
 Preenche `stats` e retorna true quando há informação disponível. false significa disponibilidade desconhecida. Consulte fora de tratadores de sinal e trate falhas de alocação mesmo após sucesso.
 
-[Fonte · platform/include/ps5platform/memory.h L16](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/platform/include/ps5platform/memory.h#L16) · [Implementação](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/platform/src/memory.c#L5)
+[Fonte · platform/include/ps5platform/memory.h L19](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/platform/include/ps5platform/memory.h#L19) · [Implementação](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/platform/src/memory.c#L5)
 
 ## shm.h
 

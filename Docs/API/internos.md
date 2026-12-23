@@ -139,7 +139,7 @@ struct span { int64_t low, high; };
 
 Representa os limites `low` e `high` de uma faixa na consulta de memória.
 
-[Fonte · platform/src/memory.c L21](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/platform/src/memory.c#L21)
+[Fonte · platform/src/memory.c L29](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/platform/src/memory.c#L29)
 
 ## platform/src/memstream.c
 

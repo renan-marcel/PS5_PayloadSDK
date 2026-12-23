@@ -68,10 +68,11 @@ int __wrap_open(const char *path, int flags, ...) {
     va_end(args);
     return __real_open(path, flags, mode);
 }
-bool ps5_memory_query(struct ps5_memory_stats *out) {
+bool ps5_memory_query_ex(struct ps5_memory_stats *out, int64_t *raw_total) {
     static unsigned memory_reads;
     if (++memory_reads != 1) abort();
-    if (notified == 135 && (getenv("FAIL_MEMORY") || getenv("ZERO_TOTAL"))) return false;
+    *raw_total = getenv("ZERO_TOTAL") ? 0 : getenv("FAIL_SIZE") ? -1 : 131072;
+    if (*raw_total <= 0 || getenv("FAIL_MEMORY")) return false;
     *out = (struct ps5_memory_stats){ 131072, 65536, 32768, 16384, 2 };
     if (notified == 135 && getenv("INVALID_MEMORY")) out->largest_bytes = 65537;
     return true;

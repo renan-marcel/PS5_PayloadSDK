@@ -13,6 +13,9 @@ struct ps5_memory_stats {
 };
 /* False means availability is unknown. A snapshot can change immediately;
  * callers must still handle allocation failure. Never called from a signal handler. */
+/* Optional raw_total receives the signed result of the same size query,
+ * even on failure. Use distinct storage. Discard stats on failure. */
+bool ps5_memory_query_ex(struct ps5_memory_stats *stats, int64_t *raw_total);
 bool ps5_memory_query(struct ps5_memory_stats *stats);
 #ifdef __cplusplus
 }
