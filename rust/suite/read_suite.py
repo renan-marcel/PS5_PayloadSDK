@@ -77,7 +77,11 @@ def validate(path, ref=None, revision=None):
         # Before 1.7.0 a full run reported step 182 as ok without a measurement.
         release = tuple(map(int, re.match(r"(\d+)\.(\d+)", first["version"]).groups()))
         expected_ids = [182] if len(rows) == 15 else list(range(136, 141)) + [182] * (release >= (1, 7))
-        if unsupported != expected_ids or any(r["result"] != "ok" for r in rows if r["step"] in ("183", "184", "185")):
+        # A failed thread join blocks every later step, including these ones.
+        blocked = {step for step in skipped if failed and failed[0] < step}
+        expected_ids = [step for step in expected_ids if step not in blocked]
+        if unsupported != expected_ids or any(r["result"] != "ok" for r in rows
+                                              if r["step"] in ("183", "184", "185") and int(r["step"]) not in blocked):
             raise ValueError("Diagnóstico de capacidades inconsistente")
     return dict(profile=profile, unsupported=unsupported, ref=first["run"], version=first["version"], revision=first["revision"],
                 mode=mode, total=len(rows), ok=len(rows)-len(set(failed + skipped + unsupported)),
