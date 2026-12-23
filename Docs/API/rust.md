@@ -436,6 +436,21 @@ pub enum Error {
 
 [Fonte · rust/ps5-platform/src/diagnostics.rs L5](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/diagnostics.rs#L5)
 
+### `diagnostics::MemoryError`
+
+```rust
+pub enum MemoryError {
+    ZeroTotal,
+    Size(i64),
+    Ranges,
+    Invalid,
+}
+```
+
+`ZeroTotal` indica total zero. `Size` preserva o valor negativo da leitura. `Ranges` indica falha ao consultar faixas após obter total positivo. `Invalid` sinaliza contadores inconsistentes.
+
+[Fonte · rust/ps5-platform/src/diagnostics.rs L21](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/diagnostics.rs#L21)
+
 ### `diagnostics::memory`
 
 ```rust
@@ -446,6 +461,16 @@ Obtém `MemoryStats`. O maior intervalo livre limita uma alocação contígua na
 
 [Fonte · rust/ps5-platform/src/diagnostics.rs L13](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/diagnostics.rs#L13)
 
+### `diagnostics::memory_detailed`
+
+```rust
+pub fn memory_detailed() -> Result<MemoryStats, MemoryError>
+```
+
+Consulta os contadores de memória uma vez e retorna `MemoryStats` ou `MemoryError`. O total não é estimado quando indisponível.
+
+[Fonte · rust/ps5-platform/src/diagnostics.rs L29](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/diagnostics.rs#L29)
+
 ### `diagnostics::report`
 
 ```rust
@@ -454,4 +479,4 @@ pub fn report(buf: &mut [u8]) -> Result<&str, Error>
 
 Formata os contadores em `buf` e empresta o texto UTF-8 sem o NUL. Um buffer vazio permite consultar o tamanho por TooSmall. Descarte o conteúdo em caso de erro.
 
-[Fonte · rust/ps5-platform/src/diagnostics.rs L27](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/diagnostics.rs#L27)
+[Fonte · rust/ps5-platform/src/diagnostics.rs L49](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/diagnostics.rs#L49)

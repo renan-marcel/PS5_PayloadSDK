@@ -5,13 +5,28 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from read_suite import validate, watch, report_ids, fetch_report
+from read_suite import compare, validate, watch, report_ids, fetch_report
 
 REPORTS = Path(sys.argv.pop(1)) if __name__ == "__main__" and len(sys.argv) > 1 else None
 
 
 @unittest.skipUnless(REPORTS, "Pass the reports directory from a Docker run")
 class Reports(unittest.TestCase):
+    def test_comparison(self):
+        healthy = validate(REPORTS / "grouped.csv")
+        zero = validate(REPORTS / "zero.csv")
+        ids = list(range(136, 141))
+        self.assertEqual(zero["issues"]["136"]["reason"], "MEMORY FAIL ZERO TOTAL")
+        self.assertEqual(compare(zero, healthy)["new"], ids)
+        self.assertEqual(compare(healthy, zero)["resolved"], ids)
+        self.assertEqual(compare(zero, zero)["persistent"], ids)
+        other = dict(zero, issues=dict(zero["issues"]))
+        other["issues"]["136"] = dict(zero["issues"]["136"], reason="MEMORY FAIL SIZE")
+        self.assertEqual(compare(other, zero)["changed"], [136])
+        for name in ("silent", "quick"):
+            with self.assertRaises(ValueError):
+                compare(validate(REPORTS / (name + ".csv")), healthy)
+
     def test_modes(self):
         for mode in ("detailed", "grouped", "silent"):
             data = validate(REPORTS / (mode + ".csv"))

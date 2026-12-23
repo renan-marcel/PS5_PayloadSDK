@@ -70,6 +70,8 @@ Mode Tipo do argumento de permissões de mkdir segundo a ABI de cada alvo.
 open Abre path com flags e devolve um descritor ou -1. Ao criar, forneça também as permissões promovidas a int.
 mkdir Cria o diretório path com as permissões mode sujeitas à máscara do processo. Retorna zero ou -1.
 diagnostics.Error Unavailable sinaliza falha da consulta. Invalid indica contadores inconsistentes ou texto inválido. TooSmall informa a capacidade necessária incluindo o NUL.
+MemoryError ZeroTotal indica total zero. Size preserva o valor negativo da leitura. Ranges indica falha ao consultar faixas após obter total positivo. Invalid sinaliza contadores inconsistentes.
+memory_detailed Consulta os contadores de memória uma vez e retorna MemoryStats ou MemoryError. O total não é estimado quando indisponível.
 memory Obtém MemoryStats. O maior intervalo livre limita uma alocação contígua naquele instante. A consulta não reserva memória. O valor de memória flexível pode ser zero quando indisponível.
 report Formata os contadores em buf e empresta o texto UTF-8 sem o NUL. Um buffer vazio permite consultar o tamanho por TooSmall. Descarte o conteúdo em caso de erro.
 PathError Identifica falhas ao abrir, criar, renomear ou remover um caminho.
