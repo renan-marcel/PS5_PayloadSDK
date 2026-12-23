@@ -1,9 +1,28 @@
-use crate::Check;
+use crate::{paths::Path, Check};
+use ps5_platform::diagnostics::{flexible_memory, FlexibleMemory};
+
+extern "C" {
+    fn suite_payload() -> i32;
+    fn suite_flex_probe(step: i32) -> i32;
+}
+
+pub const UNSUPPORTED: &str = "UNSUPPORTED DIRECT MEMORY";
+pub fn profile() -> &'static str {
+    if unsafe { suite_payload() } == 1 { "payload" }
+    else if cfg!(target_os = "linux") { "host" }
+    else { "native" }
+}
+
+fn optional(payload: bool, zero: bool, flex: bool) -> bool {
+    payload && zero && flex
+}
 use core::{ffi::CStr, time::Duration};
 use ps5_platform::{diagnostics::{memory_detailed, MemoryError, report, Error}, fs::{self, File}, sync::*, thread};
 
 // Capture once per run, never cache the public API across calls.
 pub struct Snapshots {
+    pub unsupported: bool,
+    flex: Option<FlexibleMemory>,
     memory: Option<ps5_sys::MemoryStats>,
     bytes: [u8; 321],
     len: usize,
@@ -11,14 +30,32 @@ pub struct Snapshots {
 
 impl Snapshots {
     pub fn new() -> Self {
-        Self { memory: None, bytes: [0xaa; 321], len: 0 }
+        Self { unsupported: false, flex: None, memory: None, bytes: [0xaa; 321], len: 0 }
+    }
+
+    pub fn describe(&self, out: &mut impl core::fmt::Write) -> core::fmt::Result {
+        write!(out, "{}", profile())?;
+        if let Some(m) = self.memory { write!(out, " DIRECT {}B", m.total_bytes)?; }
+        else if self.unsupported { write!(out, " DIRECT N/A")?; }
+        else { write!(out, " DIRECT ?")?; }
+        if let Some(m) = self.flex { write!(out, " FLEX {}/{}B", m.available, m.configured)?; }
+        else { write!(out, " FLEX ?")?; }
+        Ok(())
     }
 }
 
 pub fn check(step: usize, snapshots: &mut Snapshots) -> Check {
     let valid = match step {
-        136 => {
+        136 | 182 => {
+            // A full run already queried in step 136. Report that same answer.
+            if step == 182 && snapshots.unsupported { return Err(UNSUPPORTED); }
+            if step == 182 && snapshots.memory.is_some() { return Ok(()); }
+            snapshots.flex = flexible_memory().ok();
             let m = memory_detailed().map_err(|err| match err {
+                MemoryError::ZeroTotal if optional(profile() == "payload", true, snapshots.flex.is_some()) => {
+                    snapshots.unsupported = true;
+                    UNSUPPORTED
+                }
                 MemoryError::ZeroTotal => "MEMORY FAIL ZERO TOTAL",
                 MemoryError::Invalid => "MEMORY FAIL INVALID",
                 MemoryError::Size(_) => "MEMORY FAIL SIZE",
@@ -59,27 +96,39 @@ pub fn check(step: usize, snapshots: &mut Snapshots) -> Check {
         }
         151..=165 => return storage(step),
         166..=180 => return sync(step),
+        181 => matches!(unsafe { suite_payload() }, 0 | 1),
+        183..=185 => {
+            let m = snapshots.flex.ok_or("FLEX FAIL QUERY")?;
+            match step {
+                183 => m.configured > 0,
+                184 => m.available <= m.configured,
+                _ => m.configured.checked_sub(m.available).is_some(),
+            }
+        }
+        186..=192 => unsafe { suite_flex_probe(step as i32) == 1 },
+        193 => optional(true, true, true) && !optional(false, true, true)
+            && !optional(true, false, true) && !optional(true, true, false),
+        194 => {
+            let mut text = arrayvec::ArrayString::<128>::new();
+            snapshots.describe(&mut text).is_ok() && text.starts_with(profile())
+        }
+        195 => {
+            let mut text = arrayvec::ArrayString::<128>::new();
+            snapshots.describe(&mut text).map_err(|_| "CAPABILITY FAIL FORMAT")?;
+            text.contains(" DIRECT ") && text.contains(" FLEX ")
+        }
         _ => false,
     };
     valid.then_some(()).ok_or("DIAGNOSTIC FAIL")
 }
 
 fn storage(step: usize) -> Check {
-    let mut path = *b"/user/temp/sdk-XXXXXX\0";
-    if unsafe { ps5_sys::mkdtemp(path.as_mut_ptr().cast()) }.is_null() {
-        return Err("PERSIST FAIL ROOT");
-    }
-    let root = CStr::from_bytes_with_nul(&path).map_err(|_| "PERSIST FAIL PATH")?;
-    let child = |name| {
-        let mut buf = [0; 24];
-        let n = root.to_bytes().len();
-        buf[..n].copy_from_slice(root.to_bytes());
-        buf[n..n+2].copy_from_slice(&[b'/', name]);
-        buf
+    let dir = Path::temp_dir(b"sdk").ok_or("PERSIST FAIL ROOT")?;
+    let (Some(a), Some(b)) = (dir.join(b"/a"), dir.join(b"/b")) else {
+        let _ = fs::remove_dir(dir.as_cstr());
+        return Err("PERSIST FAIL PATH");
     };
-    let (a, b) = (child(b'a'), child(b'b'));
-    let a = CStr::from_bytes_until_nul(&a).map_err(|_| "PERSIST FAIL PATH")?;
-    let b = CStr::from_bytes_until_nul(&b).map_err(|_| "PERSIST FAIL PATH")?;
+    let (root, a, b) = (dir.as_cstr(), a.as_cstr(), b.as_cstr());
     let result = file_case(step, root, a, b);
     // Only paths within the newly created private directory are eligible.
     for p in [a, b] {

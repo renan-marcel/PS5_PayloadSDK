@@ -134,7 +134,7 @@ pub struct File(TempFile);
 
 Possui um descritor de leitura e escrita. O arquivo permanece após fechar. Use diretórios pais confiáveis.
 
-[Fonte · rust/ps5-platform/src/fs.rs L149](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/fs.rs#L149)
+[Fonte · rust/ps5-platform/src/fs.rs L158](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/fs.rs#L158)
 
 ### `fs::Error`
 
@@ -167,7 +167,7 @@ pub enum PathError {
 
 Identifica falhas ao abrir, criar, renomear ou remover um caminho.
 
-[Fonte · rust/ps5-platform/src/fs.rs L140](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/fs.rs#L140)
+[Fonte · rust/ps5-platform/src/fs.rs L149](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/fs.rs#L149)
 
 ### `fs::valid_component`
 
@@ -185,9 +185,9 @@ Valida um único nome de até `max_bytes` bytes. Rejeita vazio, ponto, dois pont
 pub fn new() -> Result<Self, Error>
 ```
 
-Cria um arquivo em /user/temp usando mkstemp e remove a entrada com unlink. Se a remoção falhar, fecha o descritor e devolve Unlink.
+Cria um arquivo com mkstemp em /user/temp ou, em um título, em /download0 ou /app0, e remove a entrada com unlink. Se a remoção falhar, fecha o descritor e devolve Unlink.
 
-[Fonte · rust/ps5-platform/src/fs.rs L27](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/fs.rs#L27)
+[Fonte · rust/ps5-platform/src/fs.rs L29](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/fs.rs#L29)
 
 ### `fs::TempFile::write_all`
 
@@ -197,7 +197,7 @@ pub fn write_all(&mut self, mut data: &[u8]) -> Result<(), Error>
 
 Grava `data` na posição atual até consumir a fatia. Sem progresso ou com falha, retorna Write. Um prefixo já pode estar gravado.
 
-[Fonte · rust/ps5-platform/src/fs.rs L44](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/fs.rs#L44)
+[Fonte · rust/ps5-platform/src/fs.rs L53](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/fs.rs#L53)
 
 ### `fs::TempFile::rewind`
 
@@ -207,7 +207,7 @@ pub fn rewind(&mut self) -> Result<(), Error>
 
 Posiciona no byte zero. Preserva o conteúdo e pode retornar Seek.
 
-[Fonte · rust/ps5-platform/src/fs.rs L55](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/fs.rs#L55)
+[Fonte · rust/ps5-platform/src/fs.rs L64](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/fs.rs#L64)
 
 ### `fs::TempFile::position`
 
@@ -217,7 +217,7 @@ pub fn position(&self) -> Result<u64, Error>
 
 Consulta a posição em bytes sem alterar o cursor. Um resultado negativo gera Seek.
 
-[Fonte · rust/ps5-platform/src/fs.rs L60](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/fs.rs#L60)
+[Fonte · rust/ps5-platform/src/fs.rs L69](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/fs.rs#L69)
 
 ### `fs::TempFile::copy_to`
 
@@ -227,7 +227,7 @@ pub fn copy_to(&mut self, dst: &mut Self, scratch: &mut [u8]) -> Result<u64, Err
 
 Copia até o fim a partir dos cursores atuais e retorna o total de bytes. Preserva a cauda de `dst`. `scratch` vazio gera Read. Em caso de erro os dois cursores podem ter avançado.
 
-[Fonte · rust/ps5-platform/src/fs.rs L69](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/fs.rs#L69)
+[Fonte · rust/ps5-platform/src/fs.rs L78](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/fs.rs#L78)
 
 ### `fs::TempFile::seek_to`
 
@@ -237,7 +237,7 @@ pub fn seek_to(&mut self, position: u64) -> Result<(), Error>
 
 Move para `position` em bytes desde o início. Retorna Seek se o valor exceder i64 ou se a posição obtida divergir.
 
-[Fonte · rust/ps5-platform/src/fs.rs L80](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/fs.rs#L80)
+[Fonte · rust/ps5-platform/src/fs.rs L89](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/fs.rs#L89)
 
 ### `fs::TempFile::seek_end`
 
@@ -247,7 +247,7 @@ pub fn seek_end(&mut self) -> Result<u64, Error>
 
 Move ao fim e devolve a nova posição em bytes ou Seek.
 
-[Fonte · rust/ps5-platform/src/fs.rs L87](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/fs.rs#L87)
+[Fonte · rust/ps5-platform/src/fs.rs L96](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/fs.rs#L96)
 
 ### `fs::TempFile::set_len`
 
@@ -257,7 +257,7 @@ pub fn set_len(&mut self, size: u64) -> Result<(), Error>
 
 Altera o comprimento para `size` bytes mantendo o cursor. Pode descartar dados. Valor fora de i64 ou falha de truncamento gera Write.
 
-[Fonte · rust/ps5-platform/src/fs.rs L94](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/fs.rs#L94)
+[Fonte · rust/ps5-platform/src/fs.rs L103](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/fs.rs#L103)
 
 ### `fs::TempFile::read`
 
@@ -267,7 +267,7 @@ pub fn read(&mut self, buf: &mut [u8]) -> Result<usize, Error>
 
 Preenche até `buf`.len() bytes e retorna a quantidade lida. Zero pode indicar fim do arquivo ou fatia vazia. Falhas geram Read.
 
-[Fonte · rust/ps5-platform/src/fs.rs L100](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/fs.rs#L100)
+[Fonte · rust/ps5-platform/src/fs.rs L109](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/fs.rs#L109)
 
 ### `fs::TempFile::read_exact`
 
@@ -277,7 +277,7 @@ pub fn read_exact(&mut self, mut buf: &mut [u8]) -> Result<(), Error>
 
 Repete leituras até preencher `buf`. Retorna UnexpectedEof se os dados terminarem antes. Parte de `buf` pode ter sido modificada.
 
-[Fonte · rust/ps5-platform/src/fs.rs L106](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/fs.rs#L106)
+[Fonte · rust/ps5-platform/src/fs.rs L115](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/fs.rs#L115)
 
 ### `fs::TempFile::close`
 
@@ -287,7 +287,7 @@ pub fn close(self) -> Result<(), Error>
 
 Consome o arquivo e relata Close em caso de falha. Evita outra tentativa sobre um número de descritor possivelmente reutilizado.
 
-[Fonte · rust/ps5-platform/src/fs.rs L115](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/fs.rs#L115)
+[Fonte · rust/ps5-platform/src/fs.rs L124](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/fs.rs#L124)
 
 ### `fs::TempFile::drop`
 
@@ -297,7 +297,7 @@ fn drop(&mut self)
 
 Fecha automaticamente e descarta o resultado. Use close quando precisar observar falhas.
 
-[Fonte · rust/ps5-platform/src/fs.rs L126](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/fs.rs#L126) · Trait `Drop`
+[Fonte · rust/ps5-platform/src/fs.rs L135](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/fs.rs#L135) · Trait `Drop`
 
 ### `fs::File::create_new`
 
@@ -307,7 +307,7 @@ pub fn create_new(path: &CStr) -> Result<Self, PathError>
 
 Cria exclusivamente com permissões 0600 sujeitas à máscara. Falha se o nome existir.
 
-[Fonte · rust/ps5-platform/src/fs.rs L152](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/fs.rs#L152)
+[Fonte · rust/ps5-platform/src/fs.rs L161](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/fs.rs#L161)
 
 ### `fs::File::open`
 
@@ -317,7 +317,7 @@ pub fn open(path: &CStr) -> Result<Self, PathError>
 
 Reabre para leitura e escrita sem truncar. Recusa link simbólico no componente final.
 
-[Fonte · rust/ps5-platform/src/fs.rs L158](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/fs.rs#L158)
+[Fonte · rust/ps5-platform/src/fs.rs L167](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/fs.rs#L167)
 
 ### `fs::File::write_all`
 
@@ -327,7 +327,7 @@ pub fn write_all(&mut self, data: &[u8]) -> Result<(), Error>
 
 Grava a fatia inteira avançando o cursor. Em caso de erro pode haver gravação parcial.
 
-[Fonte · rust/ps5-platform/src/fs.rs L164](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/fs.rs#L164)
+[Fonte · rust/ps5-platform/src/fs.rs L173](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/fs.rs#L173)
 
 ### `fs::File::read_exact`
 
@@ -337,7 +337,7 @@ pub fn read_exact(&mut self, buf: &mut [u8]) -> Result<(), Error>
 
 Preenche o buffer e retorna UnexpectedEof se faltarem bytes.
 
-[Fonte · rust/ps5-platform/src/fs.rs L165](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/fs.rs#L165)
+[Fonte · rust/ps5-platform/src/fs.rs L174](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/fs.rs#L174)
 
 ### `fs::File::seek_to`
 
@@ -347,7 +347,7 @@ pub fn seek_to(&mut self, pos: u64) -> Result<(), Error>
 
 Move o cursor até o deslocamento absoluto em bytes.
 
-[Fonte · rust/ps5-platform/src/fs.rs L166](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/fs.rs#L166)
+[Fonte · rust/ps5-platform/src/fs.rs L175](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/fs.rs#L175)
 
 ### `fs::File::seek_end`
 
@@ -357,7 +357,7 @@ pub fn seek_end(&mut self) -> Result<u64, Error>
 
 Move o cursor ao final e devolve a posição em bytes.
 
-[Fonte · rust/ps5-platform/src/fs.rs L167](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/fs.rs#L167)
+[Fonte · rust/ps5-platform/src/fs.rs L176](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/fs.rs#L176)
 
 ### `fs::File::set_len`
 
@@ -367,7 +367,7 @@ pub fn set_len(&mut self, len: u64) -> Result<(), Error>
 
 Altera o tamanho sem mover o cursor. A redução descarta a cauda.
 
-[Fonte · rust/ps5-platform/src/fs.rs L168](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/fs.rs#L168)
+[Fonte · rust/ps5-platform/src/fs.rs L177](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/fs.rs#L177)
 
 ### `fs::File::close`
 
@@ -377,7 +377,7 @@ pub fn close(self) -> Result<(), Error>
 
 Consome o arquivo e informa falha ao fechar. O fechamento automático ignora erros.
 
-[Fonte · rust/ps5-platform/src/fs.rs L169](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/fs.rs#L169)
+[Fonte · rust/ps5-platform/src/fs.rs L178](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/fs.rs#L178)
 
 ### `fs::rename`
 
@@ -387,7 +387,7 @@ pub fn rename(old: &CStr, new: &CStr) -> Result<(), PathError>
 
 Move `old` para `new` no mesmo sistema de arquivos. Pode substituir o destino existente.
 
-[Fonte · rust/ps5-platform/src/fs.rs L173](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/fs.rs#L173)
+[Fonte · rust/ps5-platform/src/fs.rs L182](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/fs.rs#L182)
 
 ### `fs::remove_file`
 
@@ -397,7 +397,7 @@ pub fn remove_file(path: &CStr) -> Result<(), PathError>
 
 Remove a entrada do arquivo. Descritores abertos continuam válidos.
 
-[Fonte · rust/ps5-platform/src/fs.rs L177](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/fs.rs#L177)
+[Fonte · rust/ps5-platform/src/fs.rs L186](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/fs.rs#L186)
 
 ### `fs::create_dir`
 
@@ -407,7 +407,7 @@ pub fn create_dir(path: &CStr) -> Result<(), PathError>
 
 Cria um diretório com permissões 0700 sujeitas à máscara. Exige que o pai exista.
 
-[Fonte · rust/ps5-platform/src/fs.rs L181](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/fs.rs#L181)
+[Fonte · rust/ps5-platform/src/fs.rs L190](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/fs.rs#L190)
 
 ### `fs::remove_dir`
 
@@ -417,9 +417,22 @@ pub fn remove_dir(path: &CStr) -> Result<(), PathError>
 
 Remove apenas diretórios vazios.
 
-[Fonte · rust/ps5-platform/src/fs.rs L185](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/fs.rs#L185)
+[Fonte · rust/ps5-platform/src/fs.rs L194](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/fs.rs#L194)
 
 ## ps5_platform::diagnostics
+
+### `diagnostics::FlexibleMemory`
+
+```rust
+pub struct FlexibleMemory {
+    pub configured: usize,
+    pub available: usize,
+}
+```
+
+Valores em bytes. `configured` informa o limite configurado e `available` informa o espaço disponível no instante da consulta.
+
+[Fonte · rust/ps5-platform/src/diagnostics.rs L64](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/diagnostics.rs#L64)
 
 ### `diagnostics::Error`
 
@@ -480,3 +493,13 @@ pub fn report(buf: &mut [u8]) -> Result<&str, Error>
 Formata os contadores em `buf` e empresta o texto UTF-8 sem o NUL. Um buffer vazio permite consultar o tamanho por TooSmall. Descarte o conteúdo em caso de erro.
 
 [Fonte · rust/ps5-platform/src/diagnostics.rs L49](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/diagnostics.rs#L49)
+
+### `diagnostics::flexible_memory`
+
+```rust
+pub fn flexible_memory() -> Result<FlexibleMemory, Error>
+```
+
+Consulta a memória flexível separadamente da direta. Retorna Unavailable quando uma leitura falha e Invalid se o limite é zero ou a disponibilidade excede o limite.
+
+[Fonte · rust/ps5-platform/src/diagnostics.rs L70](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/diagnostics.rs#L70)

@@ -18,10 +18,12 @@ FIELDS = ("run,version,revision,mode,step,label,result,delivery,active_us,reason
 def validate(path, ref=None, revision=None):
     with path.open(encoding="utf-8", newline="") as stream:
         reader = csv.DictReader(stream, strict=True)
-        if reader.fieldnames != FIELDS:
+        modern = reader.fieldnames == FIELDS + ["profile"]
+        if not modern and reader.fieldnames != FIELDS:
             raise ValueError("Cabeçalho de relatório inválido")
         rows = list(reader)
-    if len(rows) not in (15, 180):
+    last = 195 if modern else 180
+    if len(rows) not in (15, last):
         raise ValueError("Relatório incompleto")
     first = rows[0]
     if first["total"] != str(len(rows)):
@@ -38,16 +40,19 @@ def validate(path, ref=None, revision=None):
         raise ValueError("Modo ou pausas inconsistentes")
     if first["summary_delivery"] not in ("sent", "retry", "failed"):
         raise ValueError("Estado de resumo inválido")
-    failed, skipped, missed = [], [], []
+    profile = first.get("profile", "legacy")
+    if modern and profile not in ("payload", "native", "host"):
+        raise ValueError("Perfil inválido")
+    failed, skipped, missed, unsupported = [], [], [], []
     issues = {}
-    for step, row in enumerate(rows, 181 - len(rows)):
+    for step, row in enumerate(rows, last + 1 - len(rows)):
         if None in row or None in row.values() or row["step"] != str(step):
             raise ValueError(f"Sequência ou colunas inválidas na etapa {step}")
-        if any(row[k] != first[k] for k in FIELDS[:4] + FIELDS[10:]):
+        if row.get("profile", "legacy") != profile or any(row[k] != first[k] for k in FIELDS[:4] + FIELDS[10:]):
             raise ValueError("Metadados de execuções diferentes")
         if row["active_us"] and not row["active_us"].isdecimal():
             raise ValueError(f"Duração inválida em {step}")
-        if row["result"] not in ("ok", "failed", "skipped") or not row["label"].endswith(" OK"):
+        if row["result"] not in ("ok", "failed", "skipped", "unsupported") or not row["label"].endswith(" OK"):
             raise ValueError(f"Resultado inválido em {step}")
         if row["delivery"] not in ("none", "group", "summary", "sent", "failed"):
             raise ValueError(f"Entrega inválida em {step}")
@@ -55,6 +60,10 @@ def validate(path, ref=None, revision=None):
             raise ValueError(f"Aviso ausente em {step}")
         if (row["result"] == "ok") != (row["reason"] == ""):
             raise ValueError(f"Motivo inconsistente em {step}")
+        if row["result"] == "unsupported":
+            if profile != "payload" or row["reason"] != "UNSUPPORTED DIRECT MEMORY":
+                raise ValueError("Recurso indisponível sem perfil compatível")
+            unsupported.append(step)
         if row["result"] != "ok" or row["delivery"] == "failed":
             issues[str(step)] = dict(result=row["result"], reason=row["reason"],
                                      missed=row["delivery"] == "failed")
@@ -64,8 +73,18 @@ def validate(path, ref=None, revision=None):
             skipped.append(step)
         elif row["result"] == "failed" or row["delivery"] == "failed":
             failed.append(step)
-    return dict(ref=first["run"], version=first["version"], revision=first["revision"],
-                mode=mode, total=len(rows), ok=len(rows)-len(failed)-len(skipped),
+    if unsupported:
+        # Before 1.7.0 a full run reported step 182 as ok without a measurement.
+        release = tuple(map(int, re.match(r"(\d+)\.(\d+)", first["version"]).groups()))
+        expected_ids = [182] if len(rows) == 15 else list(range(136, 141)) + [182] * (release >= (1, 7))
+        # A failed thread join blocks every later step, including these ones.
+        blocked = {step for step in skipped if failed and failed[0] < step}
+        expected_ids = [step for step in expected_ids if step not in blocked]
+        if unsupported != expected_ids or any(r["result"] != "ok" for r in rows
+                                              if r["step"] in ("183", "184", "185") and int(r["step"]) not in blocked):
+            raise ValueError("Diagnóstico de capacidades inconsistente")
+    return dict(profile=profile, unsupported=unsupported, ref=first["run"], version=first["version"], revision=first["revision"],
+                mode=mode, total=len(rows), ok=len(rows)-len(set(failed + skipped + unsupported)),
                 failed=failed, skipped=skipped, missed=missed, issues=issues,
                 elapsed_ms=int(first["elapsed_ms"]) if first["elapsed_ms"] else None,
                 planned_pause_ms=int(first["planned_pause_ms"]),
@@ -81,7 +100,7 @@ def compare(current, baseline):
     elapsed = None
     if current["elapsed_ms"] is not None and baseline["elapsed_ms"] is not None:
         elapsed = current["elapsed_ms"] - baseline["elapsed_ms"]
-    return dict(baseline_ref=baseline["ref"], baseline_revision=baseline["revision"],
+    return dict(baseline_profile=baseline["profile"], baseline_ref=baseline["ref"], baseline_revision=baseline["revision"],
                 new=sorted(map(int, after.keys() - before.keys())),
                 resolved=sorted(map(int, before.keys() - after.keys())),
                 persistent=sorted(int(k) for k in shared if before[k] == after[k]),

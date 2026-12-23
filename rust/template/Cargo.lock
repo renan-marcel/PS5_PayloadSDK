@@ -4,14 +4,14 @@ version = 4
 
 [[package]]
 name = "ps5-platform"
-version = "1.5.0"
+version = "1.7.0"
 dependencies = [
  "ps5-sys",
 ]
 
 [[package]]
 name = "ps5-sys"
-version = "1.5.0"
+version = "1.7.0"
 
 [[package]]
 name = "rust-app"

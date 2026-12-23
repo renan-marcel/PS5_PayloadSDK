@@ -30,11 +30,12 @@ Line::write_str Acrescenta s e atualiza len em sucesso. Devolve erro se faltar e
 Report Contabiliza acertos em ok, falhas em failed e etapas puladas em skipped. ids guarda os primeiros cinco números de falha.
 Report::record Registra step como pulada quando blocked, caso contrário usa success para classificar a etapa. Falhas além das cinco primeiras continuam no total.
 Report::render Gera Line com modo de lote ou total conforme quick. Inclui contagens, versão, elapsed_ms ou N/D e pico peak em bytes.
-Directory path identifica a pasta temporária. active, owned, subdir e moved rastreiam quais recursos a suíte deve remover.
+Directory path guarda a pasta temporária enquanto ela existe. owned, subdir e moved rastreiam quais recursos a suíte deve remover.
+Directory::join Acrescenta tail ao diretório atual. Falha se a pasta não existir ou o caminho exceder o limite.
 Directory::child Deriva o caminho de um filho pelo índice acrescentando uma letra ao diretório atual.
-Directory::create Cria pasta temporária e registra em active se a operação teve sucesso.
+Directory::create Cria pasta temporária na raiz do perfil e guarda o caminho em path se a operação teve sucesso.
 Directory::transfer Seleciona o filho por index e delega a leitura ou escrita de data segundo create.
-Directory::transfer_path Valida o terminador de path e o limite de 16 bytes de data antes da operação. Registra a propriedade pelo índice.
+Directory::transfer_path Valida o limite de 16 bytes de data antes da operação. Registra a propriedade pelo índice.
 Directory::entries Compara a contagem de entradas com expected.
 Directory::nested Calcula o caminho do arquivo de teste na subpasta.
 Directory::check Executa a verificação de diretório da etapa step. Depende do estado das etapas anteriores.

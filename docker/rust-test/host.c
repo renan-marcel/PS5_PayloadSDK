@@ -68,6 +68,14 @@ int __wrap_open(const char *path, int flags, ...) {
     va_end(args);
     return __real_open(path, flags, mode);
 }
+int32_t sceKernelConfiguredFlexibleMemorySize(size_t *n) {
+    *n = 8u << 20;
+    return getenv("FAIL_FLEX") ? -1 : 0;
+}
+int32_t sceKernelAvailableFlexibleMemorySize(size_t *n) {
+    *n = getenv("BAD_FLEX") ? (9u << 20) : (4u << 20);
+    return 0;
+}
 bool ps5_memory_query_ex(struct ps5_memory_stats *out, int64_t *raw_total) {
     static unsigned memory_reads;
     if (++memory_reads != 1) abort();
@@ -104,7 +112,7 @@ int __real_pthread_create(pthread_t *, const pthread_attr_t *, void *(*)(void *)
 int __wrap_pthread_create(pthread_t *id, const pthread_attr_t *attr,
                           void *(*start)(void *), void *arg) {
     static unsigned created, producers;
-    if (getenv("FAIL_SYNC_WORKER")) return 11;
+    if (notified == 179 && getenv("FAIL_SYNC_WORKER")) return 11;
     if (notified == 120 && getenv("FAIL_REF_WORKER")) return 11;
     if (notified == 103 && getenv("FAIL_SECOND") && ++producers == 2) return 11;
     if (notified == 57 && getenv("FAIL_WORKER") && ++created == 3) return 11;
@@ -134,15 +142,15 @@ int sceKernelSendNotificationRequest(int a, struct request *r, size_t size, int 
     int mode = suite_mode();
     if (!mode && pauses != 8u * emitted && strcmp(r->message, "REPORT FAIL SAVE")) abort();
     if (mode && (!strncmp(r->message, "TOTAL ", 6) || !strncmp(r->message, "LOTE ", 5))) {
-        unsigned expected = mode == 1 ? (getenv("QUICK") ? 1 : 12) : 0;
+        unsigned expected = mode == 1 ? (getenv("QUICK") ? 1 : 13) : 0;
         if (pauses != 8u * expected) abort();
     }
     if (getenv("MISS_GROUP") && !strncmp(r->message, "[1-15/", 6)) return -1;
-    if (getenv("MISS_RAW_SUMMARY") && !strncmp(r->message, "TOTAL 180 | OK 180 ", 19)) return -1;
+    if (getenv("MISS_RAW_SUMMARY") && !strncmp(r->message, "TOTAL 195 | OK 195 ", 19)) return -1;
     const char *miss = getenv("MISS");
     if (miss && notified + 1 == atoi(miss) && strstr(r->message, " OK")) return -1;
-    if (getenv("FAIL_NOTIFY") && !strcmp(r->message, "[04/180] PS5-SYS OK")) return -1;
-    if (getenv("FAIL_VERSION") && !strcmp(r->message, "[61/180] VERSION OK")) return -1;
+    if (getenv("FAIL_NOTIFY") && !strcmp(r->message, "[04/195] PS5-SYS OK")) return -1;
+    if (getenv("FAIL_VERSION") && !strcmp(r->message, "[61/195] VERSION OK")) return -1;
     if (getenv("FAIL_SUMMARY") && !strncmp(r->message, "LOTE ", 5)) return -1;
     ++emitted;
     puts(r->message);
