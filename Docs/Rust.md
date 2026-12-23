@@ -1,12 +1,12 @@
 # Uso do PS5_PayloadSDK em projetos Rust
 
-## Rust SDK v1.7.0
+## Rust SDK v1.7.1
 
-A [v1.7.0](releases/v1.7.0.md) executa as 195 etapas em um título nativo. Veja também os [perfis, a memória flexível e o título nativo da v1.6.0](Rust-v1.6.0.md). A versão inclui as [correções da v1.2.1](Rust-v1.2.1.md), os [modos, relatórios e monitor do PS5Launcher](Rust-v1.3.0.md), as [otimizações de memória e concorrência da v1.4.0](Rust-v1.4.0.md) e o [diagnóstico e a comparação de relatórios da v1.5.0](Rust-v1.5.0.md).
+A [v1.7.1](releases/v1.7.1.md) adiciona uma consulta de memória que serve a títulos e a payloads. A [v1.7.0](releases/v1.7.0.md) executa as 195 etapas em um título nativo. Veja também os [perfis, a memória flexível e o título nativo da v1.6.0](Rust-v1.6.0.md). A versão inclui as [correções da v1.2.1](Rust-v1.2.1.md), os [modos, relatórios e monitor do PS5Launcher](Rust-v1.3.0.md), as [otimizações de memória e concorrência da v1.4.0](Rust-v1.4.0.md) e o [diagnóstico e a comparação de relatórios da v1.5.0](Rust-v1.5.0.md).
 
 Os [exemplos Rust](../rust/samples/README.md) acompanham as 24 pastas de exemplos nativos. O comando `.\rust\samples\build.ps1` gera os executáveis em uma pasta separada da suíte. Comece por `hello_world.elf` para verificar as notificações.
 
-Consulte as [notas da versão estável](releases/v1.7.0.md) para instalação, migração e compatibilidade. O usuário confirmou que as 135 etapas da v1.0.0-rc.1 passaram no PS5.
+Consulte as [notas da versão estável](releases/v1.7.1.md) para instalação, migração e compatibilidade. O usuário confirmou que as 135 etapas da v1.0.0-rc.1 passaram no PS5.
 
 ### Estabilidade e API pública
 
@@ -62,7 +62,7 @@ Em 23/12/2026, o PS5Launcher 0.2.0 registrou 12 min e 2 s entre o início e o fi
 | 151–165 | Criação exclusiva, reabertura, dados binários, truncamento, renomeação e remoção em diretórios privados de teste |
 | 166–180 | Exclusão mútua, leitores e escritor, permissões, notificações, barreira, inicialização única e compartilhamento com outra thread |
 
-Use `diagnostics::memory()` para obter uma leitura instantânea. Uma consulta indisponível retorna erro. O maior intervalo livre pode mudar antes da alocação. Para o relatório, passe um buffer a `diagnostics::report` e trate `TooSmall` incluindo espaço para o NUL.
+Use `diagnostics::memory()` para obter uma leitura instantânea. Uma consulta indisponível retorna erro. Em um payload, onde o total é zero, use `diagnostics::memory_info()`, que informa as faixas livres e a memória flexível separadamente. O maior intervalo livre pode mudar antes da alocação. Para o relatório, passe um buffer a `diagnostics::report` e trate `TooSmall` incluindo espaço para o NUL.
 
 Para manter os dados após fechar, use `fs::File::create_new` e reabra com `fs::File::open`. Os caminhos são `&CStr`. Use diretórios pais confiáveis. A suíte limpa o diretório criado por cada teste. O fechamento não garante persistência após queda de energia.
 
@@ -366,7 +366,7 @@ Há uma pausa programada de quatro segundos entre avisos. A suíte completa tem 
 [193/195] CAPABILITY POLICY OK
 [194/195] MEMORY DIAGNOSTIC OK
 [195/195] CAPABILITY REPORT OK
-TOTAL 195 | OK 195 | FALHAS 0 | PULADAS 0 | v1.7.0 | 780350ms | HEAP 65536B | REF Ab3xY7
+TOTAL 195 | OK 195 | FALHAS 0 | PULADAS 0 | v1.7.1 | 780350ms | HEAP 65536B | REF Ab3xY7
 ```
 
 ### Resumo final

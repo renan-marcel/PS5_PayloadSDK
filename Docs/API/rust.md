@@ -434,6 +434,36 @@ Valores em bytes. `configured` informa o limite configurado e `available` inform
 
 [Fonte · rust/ps5-platform/src/diagnostics.rs L64](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/diagnostics.rs#L64)
 
+### `diagnostics::DirectMemory`
+
+```rust
+pub struct DirectMemory {
+    /// `None` when the console gives the process no total, as in a payload.
+    /// Allocation can still work there, from the small pool the other fields describe.
+    pub total: Option<u64>,
+    pub free: u64,
+    pub largest: u64,
+    pub ranges: u32,
+}
+```
+
+Valores em bytes. `total` é `None` quando o `console` não atribui um `total` ao processo, como em um `payload`. `free`, `largest` e `ranges` descrevem `as` faixas livres informadas pelo kernel.
+
+[Fonte · rust/ps5-platform/src/diagnostics.rs L82](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/diagnostics.rs#L82)
+
+### `diagnostics::MemoryInfo`
+
+```rust
+pub struct MemoryInfo {
+    pub direct: Result<DirectMemory, DirectError>,
+    pub flexible: Result<FlexibleMemory, Error>,
+}
+```
+
+Leitura das memórias direta e flexível. Em diagnostics, cada campo é um `Result` independente. Em ps5-sys, a estrutura repete ps5_memory_info com 64 bytes, e cada valor só vale quando seu estado ou resultado confirma a leitura.
+
+[Fonte · rust/ps5-platform/src/diagnostics.rs L104](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/diagnostics.rs#L104)
+
 ### `diagnostics::Error`
 
 ```rust
@@ -463,6 +493,24 @@ pub enum MemoryError {
 `ZeroTotal` indica total zero. `Size` preserva o valor negativo da leitura. `Ranges` indica falha ao consultar faixas após obter total positivo. `Invalid` sinaliza contadores inconsistentes.
 
 [Fonte · rust/ps5-platform/src/diagnostics.rs L21](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/diagnostics.rs#L21)
+
+### `diagnostics::DirectError`
+
+```rust
+pub enum DirectError {
+    /// The size query answered this negative value.
+    Size(i64),
+    /// The kernel refused a range search with this code.
+    Ranges(i32),
+    /// Too many free ranges to read them all.
+    Incomplete,
+    Invalid,
+}
+```
+
+`Size` preserva o valor negativo da leitura do total. `Ranges` preserva o código do `kernel`. `Incomplete` indica faixas demais para ler. `Invalid` sinaliza contadores inconsistentes.
+
+[Fonte · rust/ps5-platform/src/diagnostics.rs L92](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/diagnostics.rs#L92)
 
 ### `diagnostics::memory`
 
@@ -503,3 +551,13 @@ pub fn flexible_memory() -> Result<FlexibleMemory, Error>
 Consulta a memória flexível separadamente da direta. Retorna Unavailable quando uma leitura falha e Invalid se o limite é zero ou a disponibilidade excede o limite.
 
 [Fonte · rust/ps5-platform/src/diagnostics.rs L70](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/diagnostics.rs#L70)
+
+### `diagnostics::memory_info`
+
+```rust
+pub fn memory_info() -> MemoryInfo
+```
+
+Consulta as memórias direta e flexível em um título ou em um payload. Cada uma tem o próprio Result, e a falha de uma preserva a outra. A consulta não reserva memória.
+
+[Fonte · rust/ps5-platform/src/diagnostics.rs L110](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/diagnostics.rs#L110)

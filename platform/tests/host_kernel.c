@@ -31,9 +31,13 @@
 
 #define DIRECT_BYTES ((int64_t)16 << 30)
 #define UNIT ((int64_t)0x10000)
-#define UNITS (DIRECT_BYTES / UNIT)
+/* A payload's pool, past the title's: the console's also starts beyond any
+ * title's total. The size is the largest free range it reported. */
+#define PAYLOAD_BYTES ((int64_t)54 << 20)
+#define UNITS ((DIRECT_BYTES + PAYLOAD_BYTES) / UNIT)
 #define REFUSED ((int32_t)0x80020016)
 #define FAILED ((int32_t)0x8002000c)
+#define NO_APPLICATION ((int32_t)0x80020002)
 
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 static int memory_fd = -1;
@@ -48,7 +52,7 @@ setup(void)
    if (memory_fd >= 0)
       return;
    memory_fd = memfd_create("ps5-direct", 0);
-   if (memory_fd < 0 || ftruncate(memory_fd, DIRECT_BYTES) != 0)
+   if (memory_fd < 0 || ftruncate(memory_fd, UNITS * UNIT) != 0)
       abort();
    used = calloc((size_t)UNITS, 1);
    if (!used)
@@ -88,20 +92,42 @@ host_direct_allocations(void)
    return count;
 }
 
+static enum host_process process;
+
+void
+host_process(enum host_process kind)
+{
+   pthread_mutex_lock(&lock);
+   process = kind;
+   pthread_mutex_unlock(&lock);
+}
+
+static enum host_process
+current_process(void)
+{
+   pthread_mutex_lock(&lock);
+   const enum host_process kind = process;
+   pthread_mutex_unlock(&lock);
+   return kind;
+}
+
 int64_t
 sceKernelGetDirectMemorySize(void)
 {
-   return DIRECT_BYTES;
+   return current_process() == HOST_PAYLOAD ? 0 : DIRECT_BYTES;
 }
 
-static bool payload_mode;
-
-void
-host_payload_mode(bool on)
+/* Cuts a search down to the pool the process allocates from. */
+static void
+clamp_search(int64_t *start, int64_t *end)
 {
-   pthread_mutex_lock(&lock);
-   payload_mode = on;
-   pthread_mutex_unlock(&lock);
+   const bool payload = current_process() == HOST_PAYLOAD;
+   const int64_t low = payload ? DIRECT_BYTES : 0;
+   const int64_t high = payload ? UNITS * UNIT : DIRECT_BYTES;
+   if (*start < low)
+      *start = low;
+   if (*end > high)
+      *end = high;
 }
 
 static int32_t
@@ -112,6 +138,7 @@ allocate_direct(int64_t search_start, int64_t search_end, size_t length, size_t 
       return FAILED;
    if (length == 0 || length % UNIT != 0 || alignment % UNIT != 0 || search_end <= search_start)
       return (int32_t)0x80020016;
+   clamp_search(&search_start, &search_end);
    pthread_mutex_lock(&lock);
    setup();
    const int64_t units = (int64_t)length / UNIT;
@@ -139,17 +166,17 @@ allocate_direct(int64_t search_start, int64_t search_end, size_t length, size_t 
    return (int32_t)0x8002000c;
 }
 
-/* A payload has no direct memory budget of its own: the plain call is refused. */
 int32_t
 sceKernelAllocateDirectMemory(int64_t search_start, int64_t search_end, size_t length,
                               size_t alignment, int memory_type, int64_t *physical_start)
 {
    (void)memory_type;
-   pthread_mutex_lock(&lock);
-   const bool payload = payload_mode;
-   pthread_mutex_unlock(&lock);
-   if (payload)
+   const enum host_process kind = current_process();
+   if (kind == HOST_HELPER)
       return (int32_t)0x80020001;
+   /* The console gives a payload the memory with an end of zero, its total. */
+   if (kind == HOST_PAYLOAD && search_end == 0)
+      search_end = INT64_MAX;
    return allocate_direct(search_start, search_end, length, alignment, physical_start);
 }
 
@@ -158,6 +185,8 @@ sceKernelAllocateDirectMemoryForApp(int64_t search_start, int64_t search_end, si
                                     size_t alignment, int memory_type, int64_t *physical_start)
 {
    (void)memory_type;
+   if (current_process() == HOST_PAYLOAD)
+      return NO_APPLICATION;
    return allocate_direct(search_start, search_end, length, alignment, physical_start);
 }
 
@@ -179,6 +208,12 @@ sceKernelAvailableDirectMemorySize(int64_t search_start, int64_t search_end, siz
                                    int64_t *physical_start, size_t *available)
 {
    (void)alignment;
+   if (current_process() == HOST_PAYLOAD && search_end <= search_start) {
+      *physical_start = -1;
+      *available = 0;
+      return FAILED;
+   }
+   clamp_search(&search_start, &search_end);
    pthread_mutex_lock(&lock);
    setup();
    int64_t best = 0, best_start = -1;

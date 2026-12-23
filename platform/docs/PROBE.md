@@ -26,6 +26,25 @@ number quoted here from its runs. Console: system software 12.09
 - **Flexible memory: 448 MiB configured** (`sceKernelConfiguredFlexibleMemorySize`),
   403 MiB available when the title starts.
 
+### In a payload
+
+A payload started by the ELF loader with no application open, on 13.60
+(evidence/probe-2026-12-23-payload). It is not a title's 12 GiB:
+
+- `sceKernelGetDirectMemorySize` says 0.
+- `sceKernelAvailableDirectMemorySize` answers 0x8002000c when the search ends
+  at that 0. With no bound (INT64_MAX) it reports a largest free range of
+  54 MiB, starting at 0x2027a00000.
+- `sceKernelAllocateDirectMemory` gives 64 KiB and 2 MiB blocks with either
+  end, so an end of 0 does not limit the search.
+- `sceKernelAllocateDirectMemoryForApp` is refused with 0x80020002.
+- `ps5_memory_info_query` reads every free range there: 58,556,416 bytes in two
+  ranges. A 2 MiB block held takes exactly 2 MiB off, and its release gives it
+  back (evidence/memory-info-2026-12-23, with a title's 12 GiB beside it).
+
+Not measured: the same payload beside a running application, and what the plain
+call answers when the small pool is exhausted.
+
 ## Executable code in direct memory
 
 - **Execute asked for at map time is refused**: `sceKernelMapDirectMemory` with

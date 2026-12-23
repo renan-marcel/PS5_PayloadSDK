@@ -51,6 +51,28 @@ Contadores em bytes de memória direta total, livre, maior intervalo e memória 
 
 [Fonte · rust/ps5-sys/src/lib.rs L39](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L39)
 
+### `MemoryInfo`
+
+```rust
+#[repr(C)]
+pub struct MemoryInfo {
+    pub direct_total: i64,
+    pub direct_free: u64,
+    pub direct_largest: u64,
+    pub flexible_configured: u64,
+    pub flexible_available: u64,
+    pub direct_ranges: u32,
+    pub direct_status: i32,
+    pub direct_result: i32,
+    pub flexible_configured_result: i32,
+    pub flexible_available_result: i32,
+}
+```
+
+Leitura das memórias direta e flexível. Em diagnostics, cada campo é um Result independente. Em ps5-sys, a estrutura repete ps5_memory_info com 64 bytes, e cada valor só vale quando seu estado ou resultado confirma a leitura.
+
+[Fonte · rust/ps5-sys/src/lib.rs L60](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L60)
+
 ### `HeapStats`
 
 ```rust
@@ -69,7 +91,7 @@ pub struct HeapStats {
 
 `range_base` e `range_bytes` delimitam a reserva virtual. `mapped_bytes` e `peak_bytes` medem o mapeamento atual e máximo. `segments` conta segmentos, `arenas` conta `arenas` e `in_use_bytes` estima a ocupação. `libc_fallbacks` registra usos alternativos da libc pelos wrappers.
 
-[Fonte · rust/ps5-sys/src/lib.rs L102](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L102)
+[Fonte · rust/ps5-sys/src/lib.rs L130](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L130)
 
 ### `Pthread`
 
@@ -102,7 +124,7 @@ pub type Mode = u16;
 
 Tipo do argumento de permissões de mkdir segundo a ABI de cada alvo.
 
-[Fonte · rust/ps5-sys/src/lib.rs L51](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L51)
+[Fonte · rust/ps5-sys/src/lib.rs L78](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L78)
 
 ### `Mode`
 
@@ -113,7 +135,7 @@ pub type Mode = u32;
 
 Tipo do argumento de permissões de mkdir segundo a ABI de cada alvo.
 
-[Fonte · rust/ps5-sys/src/lib.rs L53](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L53)
+[Fonte · rust/ps5-sys/src/lib.rs L80](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L80)
 
 ### `CLOCK_MONOTONIC`
 
@@ -137,6 +159,56 @@ Identificador do relógio monotônico para o alvo selecionado. Use a constante d
 
 [Fonte · rust/ps5-sys/src/lib.rs L16](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L16)
 
+### `PS5_MEMORY_OK`
+
+```rust
+pub const PS5_MEMORY_OK: i32 = 0;
+```
+
+Estado de uma leitura completa das faixas de memória direta, mesmo sem espaço livre.
+
+[Fonte · rust/ps5-sys/src/lib.rs L51](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L51)
+
+### `PS5_MEMORY_SIZE_ERROR`
+
+```rust
+pub const PS5_MEMORY_SIZE_ERROR: i32 = 1;
+```
+
+Estado de uma consulta de total que devolveu valor negativo.
+
+[Fonte · rust/ps5-sys/src/lib.rs L52](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L52)
+
+### `PS5_MEMORY_RANGE_ERROR`
+
+```rust
+pub const PS5_MEMORY_RANGE_ERROR: i32 = 2;
+```
+
+Estado de uma busca de faixas recusada pelo kernel. O código fica em direct_result.
+
+[Fonte · rust/ps5-sys/src/lib.rs L53](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L53)
+
+### `PS5_MEMORY_INCOMPLETE`
+
+```rust
+pub const PS5_MEMORY_INCOMPLETE: i32 = 3;
+```
+
+Estado de uma leitura interrompida por haver faixas demais.
+
+[Fonte · rust/ps5-sys/src/lib.rs L54](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L54)
+
+### `PS5_MEMORY_INVALID`
+
+```rust
+pub const PS5_MEMORY_INVALID: i32 = 4;
+```
+
+Estado de uma resposta do kernel fora do intervalo pesquisado.
+
+[Fonte · rust/ps5-sys/src/lib.rs L55](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L55)
+
 ### `sceKernelConfiguredFlexibleMemorySize`
 
 ```rust
@@ -145,7 +217,7 @@ pub fn sceKernelConfiguredFlexibleMemorySize(configured: *mut usize) -> i32;
 
 Grava a capacidade de memória flexível em bytes no ponteiro válido `configured`. Zero indica sucesso.
 
-[Fonte · rust/ps5-sys/src/lib.rs L56](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L56)
+[Fonte · rust/ps5-sys/src/lib.rs L83](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L83)
 
 ### `sceKernelAvailableFlexibleMemorySize`
 
@@ -155,7 +227,7 @@ pub fn sceKernelAvailableFlexibleMemorySize(available: *mut usize) -> i32;
 
 Grava os bytes livres de memória flexível no ponteiro válido `available`. Zero indica sucesso.
 
-[Fonte · rust/ps5-sys/src/lib.rs L57](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L57)
+[Fonte · rust/ps5-sys/src/lib.rs L84](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L84)
 
 ### `ps5_memory_query_ex`
 
@@ -165,7 +237,7 @@ pub fn ps5_memory_query_ex(out: *mut MemoryStats, raw_total: *mut i64) -> bool;
 
 Preenche stats com o mesmo contrato de ps5_memory_query. Com stats válido, `raw_total` opcional recebe o retorno assinado da consulta de tamanho mesmo em caso de falha. Use armazenamento separado e descarte stats se retornar false.
 
-[Fonte · rust/ps5-sys/src/lib.rs L58](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L58)
+[Fonte · rust/ps5-sys/src/lib.rs L85](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L85)
 
 ### `ps5_memory_query`
 
@@ -175,7 +247,17 @@ pub fn ps5_memory_query(out: *mut MemoryStats) -> bool;
 
 Preenche stats e retorna true quando há informação disponível. false significa disponibilidade desconhecida. Consulte fora de tratadores de sinal e trate falhas de alocação mesmo após sucesso.
 
-[Fonte · rust/ps5-sys/src/lib.rs L59](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L59)
+[Fonte · rust/ps5-sys/src/lib.rs L86](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L86)
+
+### `ps5_memory_info_query`
+
+```rust
+pub fn ps5_memory_info_query(out: *mut MemoryInfo) -> bool;
+```
+
+Preenche a estrutura indicada em um título ou em um payload, sem alocar memória. Retorna true quando todos os valores foram lidos. Em false, os valores com indicação de sucesso continuam válidos. Trate falhas de alocação e consulte fora de tratadores de sinal.
+
+[Fonte · rust/ps5-sys/src/lib.rs L87](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L87)
 
 ### `ps5_platform_report`
 
@@ -185,7 +267,7 @@ pub fn ps5_platform_report(line: *mut core::ffi::c_char, size: usize) -> c_int;
 
 Formata em `line` com capacidade `size` um resumo de regiões, objetos, vistas e reservas. Retorna o comprimento da linha.
 
-[Fonte · rust/ps5-sys/src/lib.rs L60](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L60)
+[Fonte · rust/ps5-sys/src/lib.rs L88](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L88)
 
 ### `open`
 
@@ -195,7 +277,7 @@ pub fn open(path: *const core::ffi::c_char, flags: c_int, ...) -> c_int;
 
 Abre `path` com `flags` e devolve um descritor ou -1. Ao criar, forneça também as permissões promovidas a int.
 
-[Fonte · rust/ps5-sys/src/lib.rs L61](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L61)
+[Fonte · rust/ps5-sys/src/lib.rs L89](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L89)
 
 ### `mkdir`
 
@@ -205,7 +287,7 @@ pub fn mkdir(path: *const core::ffi::c_char, mode: Mode) -> c_int;
 
 Cria o diretório `path` com as permissões `mode` sujeitas à máscara do processo. Retorna zero ou -1.
 
-[Fonte · rust/ps5-sys/src/lib.rs L62](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L62)
+[Fonte · rust/ps5-sys/src/lib.rs L90](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L90)
 
 ### `mkdtemp`
 
@@ -215,7 +297,7 @@ pub fn mkdtemp(template: *mut core::ffi::c_char) -> *mut core::ffi::c_char;
 
 Substitui o sufixo XXXXXX do modelo gravável terminado em NUL. Retorna o caminho do diretório criado ou um ponteiro nulo.
 
-[Fonte · rust/ps5-sys/src/lib.rs L63](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L63)
+[Fonte · rust/ps5-sys/src/lib.rs L91](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L91)
 
 ### `rmdir`
 
@@ -225,7 +307,7 @@ pub fn rmdir(path: *const core::ffi::c_char) -> c_int;
 
 Remove um diretório vazio indicado por `path`. Retorna zero ou -1.
 
-[Fonte · rust/ps5-sys/src/lib.rs L64](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L64)
+[Fonte · rust/ps5-sys/src/lib.rs L92](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L92)
 
 ### `rename`
 
@@ -235,7 +317,7 @@ pub fn rename(old: *const core::ffi::c_char, new: *const core::ffi::c_char) -> c
 
 Troca o caminho `old` por `new`. Retorna zero ou -1.
 
-[Fonte · rust/ps5-sys/src/lib.rs L65](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L65)
+[Fonte · rust/ps5-sys/src/lib.rs L93](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L93)
 
 ### `clock_gettime`
 
@@ -245,7 +327,7 @@ pub fn clock_gettime(clock: c_int, out: *mut Timespec) -> c_int;
 
 Preenche `out` com a leitura de `clock`. Zero indica sucesso.
 
-[Fonte · rust/ps5-sys/src/lib.rs L66](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L66)
+[Fonte · rust/ps5-sys/src/lib.rs L94](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L94)
 
 ### `clock_getres`
 
@@ -255,7 +337,7 @@ pub fn clock_getres(clock: c_int, out: *mut Timespec) -> c_int;
 
 Preenche `out` com a resolução de `clock`. Zero indica sucesso.
 
-[Fonte · rust/ps5-sys/src/lib.rs L67](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L67)
+[Fonte · rust/ps5-sys/src/lib.rs L95](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L95)
 
 ### `nanosleep`
 
@@ -265,7 +347,7 @@ pub fn nanosleep(request: *const Timespec, remaining: *mut Timespec) -> c_int;
 
 Aguarda `request`. `remaining` pode receber o tempo restante em caso de interrupção. Zero indica sucesso.
 
-[Fonte · rust/ps5-sys/src/lib.rs L68](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L68)
+[Fonte · rust/ps5-sys/src/lib.rs L96](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L96)
 
 ### `pthread_create`
 
@@ -280,7 +362,7 @@ pub fn pthread_create(
 
 Grava a `thread` em `thread` e chama `start` com `arg`. `attrs` nulo seleciona padrões. Retorna zero ou código de erro.
 
-[Fonte · rust/ps5-sys/src/lib.rs L69](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L69)
+[Fonte · rust/ps5-sys/src/lib.rs L97](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L97)
 
 ### `pthread_join`
 
@@ -290,7 +372,7 @@ pub fn pthread_join(thread: Pthread, result: *mut *mut c_void) -> c_int;
 
 Aguarda `thread`. `result` pode receber o ponteiro devolvido pela tarefa. Retorna zero ou código de erro.
 
-[Fonte · rust/ps5-sys/src/lib.rs L75](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L75)
+[Fonte · rust/ps5-sys/src/lib.rs L103](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L103)
 
 ### `usleep`
 
@@ -300,7 +382,7 @@ pub fn usleep(microseconds: u32) -> c_int;
 
 Suspende a thread por `microseconds` microssegundos. Verifique se o retorno é zero.
 
-[Fonte · rust/ps5-sys/src/lib.rs L76](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L76)
+[Fonte · rust/ps5-sys/src/lib.rs L104](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L104)
 
 ### `mkstemp`
 
@@ -310,7 +392,7 @@ pub fn mkstemp(template: *mut core::ffi::c_char) -> c_int;
 
 Substitui XXXXXX no modelo gravável, cria o arquivo e devolve o descritor ou -1.
 
-[Fonte · rust/ps5-sys/src/lib.rs L77](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L77)
+[Fonte · rust/ps5-sys/src/lib.rs L105](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L105)
 
 ### `unlink`
 
@@ -320,7 +402,7 @@ pub fn unlink(path: *const core::ffi::c_char) -> c_int;
 
 Remove a entrada `path`. Um descritor já aberto continua válido. Retorna zero ou -1.
 
-[Fonte · rust/ps5-sys/src/lib.rs L78](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L78)
+[Fonte · rust/ps5-sys/src/lib.rs L106](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L106)
 
 ### `close`
 
@@ -330,7 +412,7 @@ pub fn close(fd: c_int) -> c_int;
 
 Fecha `fd`. Zero indica sucesso. Evite repetir a operação após uma falha.
 
-[Fonte · rust/ps5-sys/src/lib.rs L79](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L79)
+[Fonte · rust/ps5-sys/src/lib.rs L107](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L107)
 
 ### `write`
 
@@ -340,7 +422,7 @@ pub fn write(fd: c_int, buf: *const u8, len: usize) -> isize;
 
 Lê até `len` bytes de `buf` e grava em `fd`. Retorna a quantidade gravada ou -1. A gravação pode ser parcial.
 
-[Fonte · rust/ps5-sys/src/lib.rs L80](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L80)
+[Fonte · rust/ps5-sys/src/lib.rs L108](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L108)
 
 ### `read`
 
@@ -350,7 +432,7 @@ pub fn read(fd: c_int, buf: *mut u8, len: usize) -> isize;
 
 Grava até `len` bytes em `buf` a partir de `fd`. Retorna o total, zero no fim para leitura não vazia ou -1 em erro.
 
-[Fonte · rust/ps5-sys/src/lib.rs L81](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L81)
+[Fonte · rust/ps5-sys/src/lib.rs L109](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L109)
 
 ### `lseek`
 
@@ -360,7 +442,7 @@ pub fn lseek(fd: c_int, offset: i64, whence: c_int) -> i64;
 
 Aplica `offset` em bytes em relação à origem `whence` e retorna a posição absoluta ou -1.
 
-[Fonte · rust/ps5-sys/src/lib.rs L82](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L82)
+[Fonte · rust/ps5-sys/src/lib.rs L110](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L110)
 
 ### `ftruncate`
 
@@ -370,7 +452,7 @@ pub fn ftruncate(fd: c_int, length: i64) -> c_int;
 
 Define o tamanho de `fd` para `length` bytes. Retorna zero ou -1.
 
-[Fonte · rust/ps5-sys/src/lib.rs L83](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L83)
+[Fonte · rust/ps5-sys/src/lib.rs L111](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L111)
 
 ### `ps5_heap_stats`
 
@@ -380,7 +462,7 @@ pub fn ps5_heap_stats(out: *mut HeapStats);
 
 Preenche a estrutura de saída com contadores aproximados. Reserve espaço para uma estrutura inteira. A leitura não sincroniza as threads.
 
-[Fonte · rust/ps5-sys/src/lib.rs L84](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L84)
+[Fonte · rust/ps5-sys/src/lib.rs L112](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L112)
 
 ### `ps5_heap_trim`
 
@@ -390,7 +472,7 @@ pub fn ps5_heap_trim();
 
 Solicita às arenas que devolvam memória ociosa. Blocos vivos permanecem válidos.
 
-[Fonte · rust/ps5-sys/src/lib.rs L85](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L85)
+[Fonte · rust/ps5-sys/src/lib.rs L113](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L113)
 
 ### `ps5_heap_memalign`
 
@@ -400,7 +482,7 @@ pub fn ps5_heap_memalign(alignment: usize, bytes: usize) -> *mut u8;
 
 Reserva `bytes` com o alinhamento solicitado em `alignment`. Retorna o bloco ou NULL.
 
-[Fonte · rust/ps5-sys/src/lib.rs L87](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L87)
+[Fonte · rust/ps5-sys/src/lib.rs L115](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L115)
 
 ### `ps5_heap_free`
 
@@ -410,7 +492,7 @@ pub fn ps5_heap_free(pointer: *mut u8);
 
 Libera um bloco vivo do heap e ignora NULL. Invalida todas as referências ao bloco.
 
-[Fonte · rust/ps5-sys/src/lib.rs L89](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L89)
+[Fonte · rust/ps5-sys/src/lib.rs L117](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L117)
 
 ### `sceKernelSendNotificationRequest`
 
@@ -425,4 +507,4 @@ pub fn sceKernelSendNotificationRequest(
 
 Recebe `request` gravável e `size` em bytes. O wrapper passa zero em `first` e `last` e traduz códigos diferentes de zero para System.
 
-[Fonte · rust/ps5-sys/src/lib.rs L91](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L91)
+[Fonte · rust/ps5-sys/src/lib.rs L119](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-sys/src/lib.rs#L119)

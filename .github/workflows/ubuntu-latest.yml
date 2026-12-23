@@ -24,6 +24,9 @@ jobs:
         sudo apt update
         sudo apt install clang-18 lld-18 mingw-w64 cmake meson
 
+    - name: Test platform layer
+      run: make -C platform test HOST_CC=clang-18
+
     - name: Build SDK
       run: |
         make install
@@ -82,7 +85,7 @@ jobs:
       contents: write
 
     # The stable Rust SDK release is published by rust.yml.
-    if: startsWith(github.ref, 'refs/tags/') && github.ref != 'refs/tags/v1.0.0' && github.ref != 'refs/tags/v1.1.0' && github.ref != 'refs/tags/v1.2.0' && github.ref != 'refs/tags/v1.7.0'
+    if: startsWith(github.ref, 'refs/tags/') && github.ref != 'refs/tags/v1.0.0' && github.ref != 'refs/tags/v1.1.0' && github.ref != 'refs/tags/v1.2.0' && github.ref != 'refs/tags/v1.7.0' && github.ref != 'refs/tags/v1.7.1'
     runs-on: ubuntu-latest
     steps:
       - name: Download artifacts
