@@ -7,12 +7,12 @@ export function home(repo,version) {
     ['testes','Suíte de testes','Busque uma etapa pelo nome ou número e interprete o resumo.','✓'],
     ['arquitetura','Arquitetura','Localize as bibliotecas, os headers e as ferramentas do SDK.','◇'],
     ['audio','Áudio e microfone','Consulte a API de captura e os limites verificados no console.','≋'],
-    ['v11','Versões e migração','Veja como atualizar para a v1.1.0 e verificar os pacotes da versão.','↗']
+    ['v12','Versões e migração','Veja como atualizar para a v1.2.0 e verificar os pacotes da versão.','↗']
   ]
   return `<section class="hero"><div class="wrap intro"><div>
-    <a class="badge" href="v11.html"><i></i> Rust SDK ${version} <span>·</span> Estável</a>
+    <a class="badge" href="v12.html"><i></i> Rust SDK ${version} <span>·</span> Estável</a>
     <h1>PS5 Payload SDK</h1>
-    <p>Desenvolva aplicações homebrew para PS5 em Rust, C e C++. Compile com Docker, consulte as APIs e valide seu projeto com a suíte de desenvolvimento de 180 testes.</p>
+    <p>Desenvolva aplicações homebrew para PS5 em Rust, C e C++. Compile com Docker, consulte as APIs e valide seu projeto com a suíte de 180 testes.</p>
     <div class="actions"><a class="primary" href="inicio.html">Primeiros passos <span>→</span></a><a href="${repo}/releases/tag/${version}">Baixar ${version} ${arrow}</a></div>
   </div><img src="layers.svg" alt="Camadas do SDK, da aplicação Rust à plataforma C" width="420" height="304"></div></section>
   <div class="wrap portal"><h2>Guias e referências</h2><div class="cards">
@@ -34,7 +34,7 @@ export function layout({p,pages,toc,repo,version,api,esc,next,article}) {
   <title>${esc(p.title)} · PS5 Payload SDK</title><meta name="description" content="${esc(p.title)} — documentação do PS5 Payload SDK para Rust, C e C++.">
   <link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css"><script defer src="app.js"></script></head>
   <body class="${isHome?'home':'doc'}"><a class="skip" href="#main">Ir para o conteúdo</a>
-  <header><div class="wrap bar">${logo}<nav><a href="inicio.html">Guias</a><a href="referencia.html">Referência</a><a href="v11.html">Versões</a></nav>
+  <header><div class="wrap bar">${logo}<nav><a href="inicio.html">Guias</a><a href="referencia.html">Referência</a><a href="v12.html">Versões</a></nav>
   <button class="open" aria-label="Buscar na documentação"><svg viewBox="0 0 24 24" width="18" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><span>Buscar</span><kbd>Ctrl K</kbd></button>
   <a href="${repo}" class="github">GitHub ${arrow}</a><button class="menu" aria-label="Abrir navegação" aria-controls="nav" aria-expanded="false">☰</button></div></header>
   <div class="${isHome?'':'wrap grid'}"><nav id="nav" aria-label="Documentação">${nav}</nav><main id="main">
