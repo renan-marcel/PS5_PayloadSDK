@@ -138,7 +138,7 @@ fn check(step: usize, snapshots: &mut extension::Snapshots) -> Check {
         91..=105 => concurrency::check(step),
         106..=120 => project::check(step),
         121..=135 => reference::check(step),
-        136..=180 => extension::check(step, snapshots),
+        136..=195 => extension::check(step, snapshots),
         _ => Err("UNKNOWN STEP"),
     }?;
     (LIVE.load(Relaxed) == 0 && BYTES.load(Relaxed) == 0).then_some(()).ok_or("HEAP FAIL FREE")
@@ -284,10 +284,25 @@ const LABELS: &[&str] = &[
     "ONCE INIT OK",
     "ONCE REENTRY OK",
     "SYNC WORKER OK",
+    "BUILD PROFILE OK",
+    "DIRECT CAPABILITY OK",
+    "FLEX CONFIGURED OK",
+    "FLEX AVAILABLE OK",
+    "FLEX CONSISTENCY OK",
+    "FLEX MAP OK",
+    "FLEX UNMAP OK",
+    "FLEX ALIGNMENT OK",
+    "FLEX GROW OK",
+    "FLEX REUSE OK",
+    "FLEX INTEGRITY OK",
+    "FLEX CONCURRENT OK",
+    "CAPABILITY POLICY OK",
+    "MEMORY DIAGNOSTIC OK",
+    "CAPABILITY REPORT OK",
 ];
 
 // Keep output independent of the heap, including during allocation failures.
-const LINE_SIZE: usize = 160;
+const LINE_SIZE: usize = 320;
 struct Line {
     bytes: [u8; LINE_SIZE],
     len: usize,
@@ -314,6 +329,7 @@ struct Report {
     ok: usize,
     failed: usize,
     skipped: usize,
+    unsupported: usize,
     ids: [usize; 5],
 }
 
@@ -334,7 +350,8 @@ impl Report {
         let mut line = Line::new();
         let mode = if quick { "LOTE" } else { "TOTAL" };
         let _ = write!(line, "{} {} | OK {} | FALHAS {} | PULADAS {}",
-            mode, self.ok + self.failed + self.skipped, self.ok, self.failed, self.skipped);
+            mode, self.ok + self.failed + self.skipped + self.unsupported, self.ok, self.failed, self.skipped);
+        if self.unsupported > 0 { let _ = write!(line, " | N/A {}", self.unsupported); }
         if self.failed > 0 {
             let _ = write!(line, " | IDs");
             for id in self.ids.iter().take(self.failed) { let _ = write!(line, " {id:02}"); }
@@ -378,7 +395,9 @@ pub extern "C" fn main(_: c_int, _: *mut *mut c_char, _: *mut *mut c_char) -> c_
         let step = i + 1;
         let blocked = unsafe_to_continue || match step {
             13..=15 | 18..=21 | 53 | 79..=82 => !passed[step - 1],
-            137..=140 => !passed[136],
+            137..=140 => !passed[136] && !snapshots.unsupported,
+            182 => !quick && !passed[136] && !snapshots.unsupported,
+            184..=185 => !passed[183],
             145..=150 => !passed[144],
             83 => false, // Cleanup is safe even if creation or its notification failed.
             16 => !passed[12], // Still clean up after a failed write, list or rename.
@@ -389,6 +408,7 @@ pub extern "C" fn main(_: c_int, _: *mut *mut c_char, _: *mut *mut c_char) -> c_
         let step_start = ps5_platform::time::Instant::now().ok();
         let result = match step {
             _ if blocked => Err("PULADA"),
+            137..=140 if snapshots.unsupported => Err(extension::UNSUPPORTED),
             12..=16 => directory.check(step),
             78..=83 => tree.check(step),
             17..=21 => file_ops.check(step),
@@ -400,7 +420,7 @@ pub extern "C" fn main(_: c_int, _: *mut *mut c_char, _: *mut *mut c_char) -> c_
         // A notification is never a functional prerequisite for later steps.
         passed[step] = !blocked && result.is_ok();
         entries[i] = Entry { result, blocked, delivery: "none", micros };
-        if mode == Mode::Detailed || (!blocked && result.is_err()) {
+        if mode == Mode::Detailed || (!blocked && result.is_err() && result != Err(extension::UNSUPPORTED)) {
             let mut line = Line::new();
             let _ = write!(line, "[{:02}/{}] {}", step, LABELS.len(), result.err().unwrap_or(label));
             let sent = if step == 4 { raw_notify(line.text()) } else { notify(line.text()).is_ok() };
@@ -421,6 +441,7 @@ pub extern "C" fn main(_: c_int, _: *mut *mut c_char, _: *mut *mut c_char) -> c_
             let mut line = Line::new();
             let _ = write!(line, "[{}-{}/{}] OK {} | FALHAS {} | PULADAS {}",
                 begin + 1, step, LABELS.len(), group.ok, group.failed, group.skipped);
+            if group.unsupported > 0 { let _ = write!(line, " | N/A {}", group.unsupported); }
             // The first group carries the raw SDK notification exercised by step 4.
             let raw = begin == 0;
             let sent = if raw { raw_notify(line.text()) } else { notify(line.text()).is_ok() };
@@ -441,6 +462,10 @@ pub extern "C" fn main(_: c_int, _: *mut *mut c_char, _: *mut *mut c_char) -> c_
     let archive = if persist { Archive::create() } else { None };
     let render = |report: &Report| {
         let mut text = report.render(quick, elapsed, peak);
+        if persist {
+            let _ = write!(text, " | ");
+            let _ = snapshots.describe(&mut text);
+        }
         if let Some(log) = &archive { let _ = write!(text, " | REF {}", log.id()); }
         text
     };

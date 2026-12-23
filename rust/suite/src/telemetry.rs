@@ -31,7 +31,8 @@ impl Entry {
     };
 
     fn status(&self) -> &'static str {
-        if self.blocked { "skipped" }
+        if self.result == Err(crate::extension::UNSUPPORTED) { "unsupported" }
+        else if self.blocked { "skipped" }
         else if self.result.is_err() { "failed" }
         else { "ok" }
     }
@@ -40,6 +41,10 @@ impl Entry {
 pub fn totals(entries: &[Entry], first: usize) -> Report {
     let mut report = Report::default();
     for (index, entry) in entries.iter().enumerate().skip(first) {
+        if entry.status() == "unsupported" && entry.delivery != "failed" {
+            report.unsupported += 1;
+            continue;
+        }
         report.record(index + 1, entry.blocked, entry.result.is_ok() && entry.delivery != "failed");
     }
     report
@@ -83,7 +88,7 @@ impl Archive {
         let tmp = CStr::from_bytes_until_nul(&tmp).map_err(|_| ())?;
         let dst = CStr::from_bytes_until_nul(&dst).map_err(|_| ())?;
         let mut file = fs::File::create_new(tmp).map_err(|_| ())?;
-        file.write_all(b"run,version,revision,mode,step,label,result,delivery,active_us,reason,elapsed_ms,planned_pause_ms,heap_peak_bytes,summary_delivery,total\n").map_err(|_| ())?;
+        file.write_all(b"run,version,revision,mode,step,label,result,delivery,active_us,reason,elapsed_ms,planned_pause_ms,heap_peak_bytes,summary_delivery,total,profile\n").map_err(|_| ())?;
         for (index, entry) in run.entries.iter().enumerate().skip(run.first) {
             // Labels and reasons come only from the suite. Reject unescaped CSV fields.
             let reason = entry.result.err().unwrap_or("");
@@ -97,8 +102,8 @@ impl Archive {
             if let Some(us) = entry.micros { write!(row, "{us}").map_err(|_| ())?; }
             write!(row, ",{reason},").map_err(|_| ())?;
             if let Some(ms) = run.elapsed { write!(row, "{ms}").map_err(|_| ())?; }
-            writeln!(row, ",{},{},{},{}", run.pauses * 4000, run.peak,
-                run.summary_delivery, run.entries.len() - run.first).map_err(|_| ())?;
+            writeln!(row, ",{},{},{},{},{}", run.pauses * 4000, run.peak,
+                run.summary_delivery, run.entries.len() - run.first, crate::extension::profile()).map_err(|_| ())?;
             file.write_all(row.as_bytes()).map_err(|_| ())?;
         }
         file.close().map_err(|_| ())?;

@@ -58,3 +58,21 @@ pub fn report(buf: &mut [u8]) -> Result<&str, Error> {
     }
     core::str::from_utf8(&buf[..len]).map_err(|_| Error::Invalid)
 }
+
+/// Flexible memory is a separate pool. Availability can change immediately.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct FlexibleMemory {
+    pub configured: usize,
+    pub available: usize,
+}
+
+/// Read both counters in bytes. Zero free bytes is a valid snapshot.
+pub fn flexible_memory() -> Result<FlexibleMemory, Error> {
+    let mut m = FlexibleMemory { configured: 0, available: 0 };
+    if unsafe { ps5_sys::sceKernelConfiguredFlexibleMemorySize(&mut m.configured) } != 0
+        || unsafe { ps5_sys::sceKernelAvailableFlexibleMemorySize(&mut m.available) } != 0 {
+        return Err(Error::Unavailable);
+    }
+    if m.configured == 0 || m.available > m.configured { return Err(Error::Invalid); }
+    Ok(m)
+}

@@ -15,7 +15,7 @@ class Reports(unittest.TestCase):
     def test_comparison(self):
         healthy = validate(REPORTS / "grouped.csv")
         zero = validate(REPORTS / "zero.csv")
-        ids = list(range(136, 141))
+        ids = list(range(136, 141)) + [182]
         self.assertEqual(zero["issues"]["136"]["reason"], "MEMORY FAIL ZERO TOTAL")
         self.assertEqual(compare(zero, healthy)["new"], ids)
         self.assertEqual(compare(healthy, zero)["resolved"], ids)
@@ -27,17 +27,29 @@ class Reports(unittest.TestCase):
             with self.assertRaises(ValueError):
                 compare(validate(REPORTS / (name + ".csv")), healthy)
 
+    def test_capability_policy(self):
+        source = REPORTS / "payload.csv"
+        data = validate(source)
+        self.assertEqual(data["unsupported"], list(range(136, 141)))
+        self.assertEqual((data["ok"], data["failed"], data["skipped"]), (190, [], []))
+        self.assertIn(136, validate(REPORTS / "noflex.csv")["failed"])
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "native.csv"
+            path.write_text(source.read_text().replace(",payload", ",native"))
+            with self.assertRaises(ValueError):
+                validate(path)
+
     def test_modes(self):
         for mode in ("detailed", "grouped", "silent"):
             data = validate(REPORTS / (mode + ".csv"))
-            self.assertEqual((data["mode"], data["ok"]), (mode, 180))
+            self.assertEqual((data["mode"], data["ok"]), (mode, 195))
         self.assertEqual(validate(REPORTS / "quick.csv")["ok"], 15)
         zero = validate(REPORTS / "zero.csv")
         self.assertEqual(zero["failed"], [136])
-        self.assertEqual(zero["skipped"], [137, 138, 139, 140])
+        self.assertEqual(zero["skipped"], [137, 138, 139, 140, 182])
         joined = validate(REPORTS / "join.csv")
         self.assertEqual(joined["failed"], [9])
-        self.assertEqual(joined["skipped"], list(range(10, 181)))
+        self.assertEqual(joined["skipped"], list(range(10, 196)))
         self.assertEqual(validate(REPORTS / "denied.csv")["failed"], [162])
         self.assertEqual(validate(REPORTS / "missed.csv")["missed"], [12])
         self.assertEqual(validate(REPORTS / "miss-group.csv")["missed"], [4])
@@ -94,7 +106,7 @@ class Reports(unittest.TestCase):
                                         "message": "suite.elf foi executado e já terminou."}]}
                 path.write_bytes(source.read_bytes())
                 return {"firmware": "test", "payloads": [{"name": "suite.elf", "state": "stopped"}]}
-            self.assertEqual(watch(root, "mock", 1, get=get)["ok"], 180)
+            self.assertEqual(watch(root, "mock", 1, get=get)["ok"], 195)
             # An old report and a stopped PID are insufficient.
             with patch("read_suite.time.monotonic", side_effect=[0, 0, 2]):
                 with self.assertRaises(TimeoutError):
