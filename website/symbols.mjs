@@ -82,7 +82,7 @@ export const cppFiles=['hello_cxx','hello_cxx23','hello_cmake'].map(dir=>{
     functions:find(root,'function_definition').map(n=>entry(file,n,declarator(n).text(),'fn',clean(n.text().split('{')[0])))}
 })
 export const rustModules={}
-for(const mod of ['lib','fs','channel','thread','time','heap','sys']) {
+for(const mod of ['lib','fs','channel','thread','time','heap','diagnostics','sync','sys']) {
   const file=mod==='sys'?'rust/ps5-sys/src/lib.rs':'rust/ps5-platform/src/'+mod+'.rs'
   const root=tree(file,'rust')
   const items=rustModules[mod]=[]
@@ -97,7 +97,7 @@ for(const mod of ['lib','fs','channel','thread','time','heap','sys']) {
       const sig=kind==='function_item'?clean(n.text().split('{')[0]):n.text()
       const item=entry(file,n,name,kind,sig)
       item.trait=trait
-      if(['Pthread','CLOCK_MONOTONIC','try_buffer'].includes(name)) item.condition=n.prev()?.text()
+      if(['Mode','Pthread','CLOCK_MONOTONIC','try_buffer'].includes(name)) item.condition=n.prev()?.text()
       items.push(item)
     }
   }

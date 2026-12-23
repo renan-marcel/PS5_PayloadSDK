@@ -1,4 +1,4 @@
-//! Temporary files using the SDK's mkstemp/unlink convention.
+//! Temporary and persistent files on Linux and the PS5 SDK.
 use core::ffi::c_int;
 
 /// Validate one POSIX filename component within the caller's byte budget.
@@ -126,6 +126,64 @@ impl Drop for TempFile {
     fn drop(&mut self) {
         unsafe { ps5_sys::close(self.0) };
     }
+}
+
+use core::ffi::CStr;
+
+// O_RDWR | O_NOFOLLOW and O_CREAT | O_EXCL (sys/fcntl.h).
+#[cfg(target_os = "freebsd")]
+const FLAGS: (c_int, c_int) = (0x102, 0xa00);
+#[cfg(target_os = "linux")]
+const FLAGS: (c_int, c_int) = (0x20002, 0xc0);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PathError {
+    Open,
+    Create,
+    Rename,
+    Remove,
+}
+
+/// Owns a descriptor. Closing it leaves the named file in place.
+/// Parent directories must be trusted. Only the final symlink is rejected.
+pub struct File(TempFile);
+
+impl File {
+    pub fn create_new(path: &CStr) -> Result<Self, PathError> {
+        let fd = unsafe { ps5_sys::open(path.as_ptr(), FLAGS.0 | FLAGS.1, 0o600 as c_int) };
+        if fd < 0 { return Err(PathError::Create); }
+        Ok(Self(TempFile(fd)))
+    }
+
+    pub fn open(path: &CStr) -> Result<Self, PathError> {
+        let fd = unsafe { ps5_sys::open(path.as_ptr(), FLAGS.0) };
+        if fd < 0 { return Err(PathError::Open); }
+        Ok(Self(TempFile(fd)))
+    }
+
+    pub fn write_all(&mut self, data: &[u8]) -> Result<(), Error> { self.0.write_all(data) }
+    pub fn read_exact(&mut self, buf: &mut [u8]) -> Result<(), Error> { self.0.read_exact(buf) }
+    pub fn seek_to(&mut self, pos: u64) -> Result<(), Error> { self.0.seek_to(pos) }
+    pub fn seek_end(&mut self) -> Result<u64, Error> { self.0.seek_end() }
+    pub fn set_len(&mut self, len: u64) -> Result<(), Error> { self.0.set_len(len) }
+    pub fn close(self) -> Result<(), Error> { self.0.close() }
+}
+
+/// Rename within a filesystem. May replace the destination.
+pub fn rename(old: &CStr, new: &CStr) -> Result<(), PathError> {
+    (unsafe { ps5_sys::rename(old.as_ptr(), new.as_ptr()) } == 0).then_some(()).ok_or(PathError::Rename)
+}
+
+pub fn remove_file(path: &CStr) -> Result<(), PathError> {
+    (unsafe { ps5_sys::unlink(path.as_ptr()) } == 0).then_some(()).ok_or(PathError::Remove)
+}
+
+pub fn create_dir(path: &CStr) -> Result<(), PathError> {
+    (unsafe { ps5_sys::mkdir(path.as_ptr(), 0o700) } == 0).then_some(()).ok_or(PathError::Create)
+}
+
+pub fn remove_dir(path: &CStr) -> Result<(), PathError> {
+    (unsafe { ps5_sys::rmdir(path.as_ptr()) } == 0).then_some(()).ok_or(PathError::Remove)
 }
 
 #[cfg(test)]

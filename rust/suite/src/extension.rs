@@ -1,0 +1,160 @@
+use crate::Check;
+use core::ffi::CStr;
+use ps5_platform::{diagnostics::{memory, report, Error}, fs::{self, File}, sync::*, thread};
+
+pub fn check(step: usize) -> Check {
+    let valid = match step {
+        136..=140 => {
+            let m = memory().map_err(|_| "MEMORY FAIL QUERY")?;
+            match step {
+                136 => true,
+                137 => m.total_bytes > 0,
+                138 => m.free_bytes <= m.total_bytes,
+                139 => m.largest_bytes <= m.free_bytes,
+                _ => (m.free_ranges == 0) == (m.free_bytes == 0),
+            }
+        }
+        141 => core::mem::size_of::<ps5_sys::MemoryStats>() == 40,
+        142 => matches!(report(&mut []), Err(Error::TooSmall(n)) if n > 1),
+        143 => matches!(report(&mut [0; 2]), Err(Error::TooSmall(n)) if n > 2),
+        144..=150 => {
+            let mut buf = [0xaa; 321];
+            let text = report(&mut buf[..320]).map_err(|_| "REPORT FAIL PLATFORM")?;
+            let len = text.len();
+            match step {
+                144 => text.starts_with("platform exec="),
+                145 => text.contains(" shm="),
+                146 => text.contains(" views="),
+                147 => text.contains(" ranges="),
+                148 => text.ends_with("MiB") && text.contains(" committed="),
+                149 => buf[len] == 0,
+                _ => buf[320] == 0xaa,
+            }
+        }
+        151..=165 => return storage(step),
+        166..=180 => return sync(step),
+        _ => false,
+    };
+    valid.then_some(()).ok_or("DIAGNOSTIC FAIL")
+}
+
+fn storage(step: usize) -> Check {
+    let mut path = *b"/user/temp/sdk-XXXXXX\0";
+    if unsafe { ps5_sys::mkdtemp(path.as_mut_ptr().cast()) }.is_null() {
+        return Err("PERSIST FAIL ROOT");
+    }
+    let root = CStr::from_bytes_with_nul(&path).map_err(|_| "PERSIST FAIL PATH")?;
+    let child = |name| {
+        let mut buf = [0; 24];
+        let n = root.to_bytes().len();
+        buf[..n].copy_from_slice(root.to_bytes());
+        buf[n..n+2].copy_from_slice(&[b'/', name]);
+        buf
+    };
+    let (a, b) = (child(b'a'), child(b'b'));
+    let a = CStr::from_bytes_until_nul(&a).map_err(|_| "PERSIST FAIL PATH")?;
+    let b = CStr::from_bytes_until_nul(&b).map_err(|_| "PERSIST FAIL PATH")?;
+    let result = file_case(step, root, a, b);
+    // Only paths within the newly created private directory are eligible.
+    for p in [a, b] {
+        if fs::remove_file(p).is_err() { let _ = fs::remove_dir(p); }
+    }
+    fs::remove_dir(root).map_err(|_| "PERSIST FAIL CLEANUP")?;
+    result
+}
+
+fn file_case(step: usize, root: &CStr, a: &CStr, b: &CStr) -> Check {
+    if step == 162 {
+        return File::open(a).is_err().then_some(()).ok_or("MISSING FAIL");
+    }
+    let valid = if matches!(step, 151 | 152 | 164 | 165) {
+        fs::create_dir(a).map_err(|_| "DIR FAIL CREATE")?;
+        match step {
+            151 => true,
+            152 => fs::create_dir(a).is_err(),
+            164 => fs::rename(a, b).is_ok() && fs::remove_dir(b).is_ok(),
+            _ => fs::remove_dir(a).is_ok() && fs::remove_dir(a).is_err(),
+        }
+    } else {
+        let mut file = File::create_new(a).map_err(|_| "PERSIST FAIL CREATE")?;
+        file.write_all(b"A\0B").map_err(|_| "PERSIST FAIL WRITE")?;
+        file.close().map_err(|_| "PERSIST FAIL CLOSE")?;
+        let mut buf = [0; 3];
+        match step {
+            153 => true,
+            154 => File::create_new(a).is_err(),
+            160 => fs::rename(a, b).is_ok() && File::open(a).is_err() && File::open(b).is_ok(),
+            161 => fs::remove_file(a).is_ok() && File::open(a).is_err(),
+            163 => fs::remove_dir(root).is_err(),
+            _ => {
+                let mut f = File::open(a).map_err(|_| "PERSIST FAIL OPEN")?;
+                match step {
+                    155 => f.seek_end() == Ok(3),
+                    156 => f.read_exact(&mut buf).is_ok() && buf == *b"A\0B",
+                    157 => f.seek_to(2).is_ok() && f.read_exact(&mut buf[..1]).is_ok() && buf[0] == b'B',
+                    158 => f.seek_end() == Ok(3) && f.write_all(b"C").is_ok() && f.seek_end() == Ok(4),
+                    159 => f.set_len(1).is_ok() && f.seek_end() == Ok(1),
+                    _ => false,
+                }
+            }
+        }
+    };
+    valid.then_some(()).ok_or("PERSIST FAIL")
+}
+
+static SHARED: Mutex<u32> = Mutex::new(0);
+fn worker() {
+    if let Some(mut value) = SHARED.try_lock() { *value += 1; }
+}
+
+fn sync(step: usize) -> Check {
+    let lock = Mutex::new(0);
+    let rw = RwLock::new(1);
+    let sem = Semaphore::new(1);
+    let cv = Condvar::new();
+    let ticket = cv.snapshot();
+    let barrier = Barrier::new(2);
+    let once = Once::new();
+    let valid = match step {
+        166..=168 => {
+            let mut g = lock.try_lock().ok_or("LOCK FAIL")?;
+            *g = 7;
+            match step {
+                166 => *g == 7,
+                167 => lock.try_lock().is_none(),
+                _ => { drop(g); lock.try_lock().as_deref() == Some(&7) }
+            }
+        }
+        169..=170 => {
+            let _reader = rw.try_read().ok_or("READ LOCK FAIL")?;
+            if step == 169 { rw.try_read().as_deref() == Some(&1) } else { rw.try_write().is_none() }
+        }
+        171 => {
+            let _writer = rw.try_write().ok_or("WRITE LOCK FAIL")?;
+            rw.try_read().is_none() && rw.try_write().is_none()
+        }
+        172..=173 => {
+            let permit = sem.try_acquire().ok_or("PERMIT FAIL")?;
+            if step == 172 { sem.try_acquire().is_none() }
+            else { drop(permit); sem.try_acquire().is_some() }
+        }
+        174 => !cv.wait_changed(ticket, 8),
+        175 => { cv.notify_all(); cv.wait_changed(ticket, 0) }
+        176 => barrier.arrive() == Some(false) && !barrier.is_ready(),
+        177 => barrier.arrive() == Some(false) && barrier.arrive() == Some(true)
+            && barrier.is_ready() && barrier.arrive().is_none(),
+        178 => once.try_call_once(|| {}) && once.is_completed() && !once.try_call_once(|| {}),
+        179 => {
+            let mut entered = false;
+            once.try_call_once(|| { entered = once.try_call_once(|| {}); }) && !entered
+        }
+        180 => {
+            *SHARED.try_lock().ok_or("SYNC FAIL LOCK")? = 41;
+            thread::spawn(&worker).map_err(|_| "SYNC FAIL CREATE")?
+                .join().map_err(|_| "SYNC FAIL JOIN")?;
+            SHARED.try_lock().as_deref() == Some(&42)
+        }
+        _ => false,
+    };
+    valid.then_some(()).ok_or("SYNC FAIL")
+}

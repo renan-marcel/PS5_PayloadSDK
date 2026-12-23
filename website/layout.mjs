@@ -12,7 +12,7 @@ export function home(repo,version) {
   return `<section class="hero"><div class="wrap intro"><div>
     <a class="badge" href="v11.html"><i></i> Rust SDK ${version} <span>·</span> Estável</a>
     <h1>PS5 Payload SDK</h1>
-    <p>Desenvolva aplicações homebrew para PS5 em Rust, C e C++. Compile com Docker, consulte as APIs e valide seu projeto com a suíte de 135 testes.</p>
+    <p>Desenvolva aplicações homebrew para PS5 em Rust, C e C++. Compile com Docker, consulte as APIs e valide seu projeto com a suíte de desenvolvimento de 180 testes.</p>
     <div class="actions"><a class="primary" href="inicio.html">Primeiros passos <span>→</span></a><a href="${repo}/releases/tag/${version}">Baixar ${version} ${arrow}</a></div>
   </div><img src="layers.svg" alt="Camadas do SDK, da aplicação Rust à plataforma C" width="420" height="304"></div></section>
   <div class="wrap portal"><h2>Guias e referências</h2><div class="cards">

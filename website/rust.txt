@@ -65,3 +65,58 @@ read Grava até len bytes em buf a partir de fd. Retorna o total, zero no fim pa
 lseek Aplica offset em bytes em relação à origem whence e retorna a posição absoluta ou -1.
 ftruncate Define o tamanho de fd para length bytes. Retorna zero ou -1.
 sceKernelSendNotificationRequest Recebe request gravável e size em bytes. O wrapper passa zero em first e last e traduz códigos diferentes de zero para System.
+MemoryStats Contadores em bytes de memória direta total, livre, maior intervalo e memória flexível. free_ranges conta os intervalos livres de memória direta.
+Mode Tipo do argumento de permissões de mkdir segundo a ABI de cada alvo.
+open Abre path com flags e devolve um descritor ou -1. Ao criar, forneça também as permissões promovidas a int.
+mkdir Cria o diretório path com as permissões mode sujeitas à máscara do processo. Retorna zero ou -1.
+diagnostics.Error Unavailable sinaliza falha da consulta. Invalid indica contadores inconsistentes ou texto inválido. TooSmall informa a capacidade necessária incluindo o NUL.
+memory Obtém MemoryStats. O maior intervalo livre limita uma alocação contígua naquele instante. A consulta não reserva memória. O valor de memória flexível pode ser zero quando indisponível.
+report Formata os contadores em buf e empresta o texto UTF-8 sem o NUL. Um buffer vazio permite consultar o tamanho por TooSmall. Descarte o conteúdo em caso de erro.
+PathError Identifica falhas ao abrir, criar, renomear ou remover um caminho.
+File Possui um descritor de leitura e escrita. O arquivo permanece após fechar. Use diretórios pais confiáveis.
+File::create_new Cria exclusivamente com permissões 0600 sujeitas à máscara. Falha se o nome existir.
+File::open Reabre para leitura e escrita sem truncar. Recusa link simbólico no componente final.
+File::write_all Grava a fatia inteira avançando o cursor. Em caso de erro pode haver gravação parcial.
+File::read_exact Preenche o buffer e retorna UnexpectedEof se faltarem bytes.
+File::seek_to Move o cursor até o deslocamento absoluto em bytes.
+File::seek_end Move o cursor ao final e devolve a posição em bytes.
+File::set_len Altera o tamanho sem mover o cursor. A redução descarta a cauda.
+File::close Consome o arquivo e informa falha ao fechar. O fechamento automático ignora erros.
+fs.rename Move old para new no mesmo sistema de arquivos. Pode substituir o destino existente.
+remove_file Remove a entrada do arquivo. Descritores abertos continuam válidos.
+create_dir Cria um diretório com permissões 0700 sujeitas à máscara. Exige que o pai exista.
+remove_dir Remove apenas diretórios vazios.
+RwLock Permite leitores simultâneos ou um escritor exclusivo. Sem garantia de ordem.
+RwLock::new Armazena value sem leitores ou escritor ativo.
+RwLock::try_read Retorna uma guarda compartilhada ou None em caso de disputa ou limite de leitores.
+RwLock::try_write Retorna uma guarda exclusiva apenas se não houver outra guarda.
+ReadGuard Mantém uma leitura ativa até o descarte.
+ReadGuard::Target Tipo do valor protegido.
+ReadGuard::deref Empresta o valor para leitura durante a guarda.
+ReadGuard::drop Libera uma leitura.
+WriteGuard Mantém acesso exclusivo até o descarte.
+WriteGuard::Target Tipo do valor protegido.
+WriteGuard::deref Empresta o valor protegido.
+WriteGuard::deref_mut Empresta o valor para escrita exclusiva.
+WriteGuard::drop Publica as alterações e libera o acesso.
+Mutex Protege um valor com exclusão mútua.
+Mutex::new Cria o mutex livre com o valor inicial.
+Mutex::try_lock Retorna uma guarda exclusiva ou None se ocupado.
+Semaphore Limita a quantidade de permissões simultâneas.
+Semaphore::new Define a capacidade. Zero impede qualquer aquisição.
+Semaphore::try_acquire Obtém uma permissão se houver saldo ou retorna None.
+Permit Reserva uma unidade enquanto estiver em uso.
+Permit::drop Devolve a unidade ao semáforo.
+Condvar Contador de notificações com espera ativa limitada. O contador volta a zero após o máximo de usize.
+Condvar::new Começa sem notificações.
+Condvar::snapshot Leia a geração antes de verificar a condição sob o mutex.
+Condvar::notify_all Avança a geração após mudar a condição compartilhada.
+Condvar::wait_changed Solte o mutex antes da chamada. Consulta a geração por até spins iterações e faz uma leitura final. Readquira o mutex e confira a condição novamente.
+Barrier Barreira de rodada única com chegada e consulta separadas.
+Barrier::new Define o número de participantes. Zero deixa a barreira pronta.
+Barrier::arrive Registra uma chegada por participante. Retorna Some(true) para o último, Some(false) para os anteriores e None para excesso.
+Barrier::is_ready Indica se todas as chegadas ocorreram.
+Once Controla uma inicialização única. Um pânico deixa a inicialização incompleta sem novas tentativas.
+Once::new Cria o controle ainda sem inicialização.
+Once::try_call_once Executa init uma vez. Retorna false se outra chamada iniciou ou terminou.
+Once::is_completed Confirma que a inicialização retornou e publicou suas alterações.

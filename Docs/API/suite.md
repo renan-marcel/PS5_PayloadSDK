@@ -59,7 +59,7 @@ struct CountedHeap;
 
 Alocador da suíte que delega a Ps5Heap e mede blocos vivos, bytes em uso e pico com contadores atômicos.
 
-[Fonte · rust/suite/src/lib.rs L50](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/lib.rs#L50)
+[Fonte · rust/suite/src/lib.rs L51](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/lib.rs#L51)
 
 ### `Line`
 
@@ -72,7 +72,7 @@ struct Line {
 
 Linha de relatório com armazenamento fixo `bytes` e comprimento `len` em `bytes`.
 
-[Fonte · rust/suite/src/lib.rs L237](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/lib.rs#L237)
+[Fonte · rust/suite/src/lib.rs L284](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/lib.rs#L284)
 
 ### `Report`
 
@@ -87,7 +87,7 @@ struct Report {
 
 Contabiliza acertos em `ok`, falhas em `failed` e etapas puladas em `skipped`. `ids` guarda os primeiros cinco números de falha.
 
-[Fonte · rust/suite/src/lib.rs L259](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/lib.rs#L259)
+[Fonte · rust/suite/src/lib.rs L306](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/lib.rs#L306)
 
 ### `CountedHeap::alloc`
 
@@ -97,7 +97,7 @@ unsafe fn alloc(&self, layout: Layout) -> *mut u8
 
 Encaminha `layout` e atualiza LIVE, BYTES e PEAK somente se obtiver um bloco.
 
-[Fonte · rust/suite/src/lib.rs L56](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/lib.rs#L56)
+[Fonte · rust/suite/src/lib.rs L57](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/lib.rs#L57)
 
 ### `CountedHeap::dealloc`
 
@@ -107,7 +107,7 @@ unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout)
 
 Desconta o tamanho do `layout`, devolve `ptr` à plataforma e reduz o número de blocos vivos.
 
-[Fonte · rust/suite/src/lib.rs L66](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/lib.rs#L66)
+[Fonte · rust/suite/src/lib.rs L67](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/lib.rs#L67)
 
 ### `Line::new`
 
@@ -117,7 +117,7 @@ fn new() -> Self
 
 Zera o armazenamento e começa com comprimento zero.
 
-[Fonte · rust/suite/src/lib.rs L243](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/lib.rs#L243)
+[Fonte · rust/suite/src/lib.rs L290](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/lib.rs#L290)
 
 ### `Line::text`
 
@@ -127,7 +127,7 @@ fn text(&self) -> &str
 
 Retorna a parte preenchida como UTF-8 ou o texto REPORT FAIL em caso de inconsistência.
 
-[Fonte · rust/suite/src/lib.rs L244](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/lib.rs#L244)
+[Fonte · rust/suite/src/lib.rs L291](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/lib.rs#L291)
 
 ### `Line::write_str`
 
@@ -137,7 +137,7 @@ fn write_str(&mut self, s: &str) -> core::fmt::Result
 
 Acrescenta s e atualiza len em sucesso. Devolve erro se faltar espaço.
 
-[Fonte · rust/suite/src/lib.rs L250](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/lib.rs#L250)
+[Fonte · rust/suite/src/lib.rs L297](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/lib.rs#L297)
 
 ### `Report::record`
 
@@ -147,7 +147,7 @@ fn record(&mut self, step: usize, blocked: bool, success: bool)
 
 Registra `step` como pulada quando `blocked`, caso contrário usa `success` para classificar a etapa. Falhas além das cinco primeiras continuam no total.
 
-[Fonte · rust/suite/src/lib.rs L267](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/lib.rs#L267)
+[Fonte · rust/suite/src/lib.rs L314](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/lib.rs#L314)
 
 ### `Report::render`
 
@@ -157,7 +157,7 @@ fn render(&self, quick: bool, elapsed_ms: Option<u128>, peak: usize) -> Line
 
 Gera `Line` com modo de lote ou total conforme `quick`. Inclui contagens, versão, `elapsed_ms` ou N/D e pico `peak` em bytes.
 
-[Fonte · rust/suite/src/lib.rs L278](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/lib.rs#L278)
+[Fonte · rust/suite/src/lib.rs L325](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/lib.rs#L325)
 
 ## rust/suite/src/directory.rs
 

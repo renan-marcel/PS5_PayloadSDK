@@ -33,6 +33,7 @@ mod storage;
 mod concurrency;
 mod project;
 mod reference;
+mod extension;
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -130,6 +131,7 @@ fn check(step: usize) -> Check {
         91..=105 => concurrency::check(step),
         106..=120 => project::check(step),
         121..=135 => reference::check(step),
+        136..=180 => extension::check(step),
         _ => Err("UNKNOWN STEP"),
     }?;
     (LIVE.load(Relaxed) == 0 && BYTES.load(Relaxed) == 0).then_some(()).ok_or("HEAP FAIL FREE")
@@ -230,6 +232,51 @@ const LABELS: &[&str] = &[
     "REF DELIVERY OK",
     "REF CONFIG OK",
     "REFERENCE APP OK",
+    "MEMORY QUERY OK",
+    "DIRECT TOTAL OK",
+    "DIRECT FREE OK",
+    "LARGEST RANGE OK",
+    "RANGE COUNT OK",
+    "MEMORY ABI OK",
+    "REPORT SIZE OK",
+    "REPORT SHORT OK",
+    "REPORT PREFIX OK",
+    "REPORT SHM OK",
+    "REPORT VIEWS OK",
+    "REPORT RANGES OK",
+    "REPORT COMMITTED OK",
+    "REPORT NUL OK",
+    "REPORT BOUNDS OK",
+    "CREATE DIR OK",
+    "DUPLICATE DIR OK",
+    "CREATE FILE OK",
+    "EXCLUSIVE FILE OK",
+    "REOPEN FILE OK",
+    "PERSIST BINARY OK",
+    "PERSIST SEEK OK",
+    "PERSIST APPEND OK",
+    "PERSIST RESIZE OK",
+    "RENAME FILE OK",
+    "REMOVE FILE OK",
+    "MISSING FILE OK",
+    "NONEMPTY DIR OK",
+    "RENAME DIR OK",
+    "REMOVE DIR OK",
+    "LOCK WRITE OK",
+    "LOCK BUSY OK",
+    "LOCK RELEASE OK",
+    "SHARED READ OK",
+    "WRITER BUSY OK",
+    "WRITER EXCLUSIVE OK",
+    "PERMIT LIMIT OK",
+    "PERMIT RELEASE OK",
+    "COND TIMEOUT OK",
+    "COND SIGNAL OK",
+    "BARRIER ARRIVE OK",
+    "BARRIER READY OK",
+    "ONCE INIT OK",
+    "ONCE REENTRY OK",
+    "SYNC WORKER OK",
 ];
 
 // Keep output independent of the heap, including during allocation failures.

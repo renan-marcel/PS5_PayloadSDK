@@ -8,7 +8,15 @@ _Static_assert(sizeof(struct ps5_heap_stats) == 64, "heap stats size");
 _Static_assert(offsetof(struct ps5_heap_stats, libc_fallbacks) == 40, "fallback offset");
 _Static_assert(offsetof(struct ps5_heap_stats, in_use_bytes) == 56, "usage offset");
 
-#ifndef ABI_ONLY
+#include <ps5platform/memory.h>
+#include <fcntl.h>
+#include <sys/stat.h>
+_Static_assert(sizeof(struct ps5_memory_stats) == 40, "memory size");
+_Static_assert(offsetof(struct ps5_memory_stats, free_ranges) == 32, "ranges offset");
+#ifdef ABI_ONLY
+_Static_assert((O_RDWR | O_NOFOLLOW) == 0x102 && (O_CREAT | O_EXCL) == 0xa00 && sizeof(mode_t) == 2, "SDK flags");
+#else
+_Static_assert((O_RDWR | O_NOFOLLOW) == 0x20002 && (O_CREAT | O_EXCL) == 0xc0 && sizeof(mode_t) == 4, "Linux flags");
 #include <malloc.h>
 static _Atomic size_t used;
 static _Atomic unsigned live;
@@ -45,9 +53,23 @@ void ps5_heap_trim(void) {
 struct request { unsigned char reserved[45]; char message[3075]; };
 #ifdef SUITE
 #include <pthread.h>
+bool ps5_memory_query(struct ps5_memory_stats *out) {
+    if (notified == 135 && getenv("FAIL_MEMORY")) return false;
+    *out = (struct ps5_memory_stats){ 131072, 65536, 32768, 16384, 2 };
+    if (notified == 138 && getenv("INVALID_MEMORY")) out->largest_bytes = 65537;
+    return true;
+}
+int ps5_platform_report(char *line, size_t size) {
+    if (notified == 143 && getenv("INVALID_REPORT")) {
+        line[0] = (char)0xff;
+        line[1] = 0;
+        return 1;
+    }
+    return snprintf(line, size, "platform exec=0/0MiB shm=0/0MiB views=0 ranges=0/0MiB committed=0MiB");
+}
 int __real_mkstemp(char *path);
 int __wrap_mkstemp(char *path) {
-    if (getenv("QUICK") && notified == 8 && getenv("FAIL_REF_FILE")) return -1;
+    if (notified == 128 && getenv("FAIL_REF_FILE")) return -1;
     if (notified == 86 && getenv("FAIL_COPY")) return -1;
     if (notified == 58 && getenv("FAIL_IO")) return -1;
     if (notified == 59 && getenv("FAIL_INTEGRATION")) return -1;
@@ -55,14 +77,15 @@ int __wrap_mkstemp(char *path) {
 }
 int __real_ftruncate(int fd, off_t length);
 int __wrap_ftruncate(int fd, off_t length) {
-    if (getenv("FAIL_RESIZE")) return -1;
+    if ((notified == 19 && getenv("FAIL_RESIZE")) || (notified == 158 && getenv("FAIL_PERSIST"))) return -1;
     return __real_ftruncate(fd, length);
 }
 int __real_pthread_create(pthread_t *, const pthread_attr_t *, void *(*)(void *), void *);
 int __wrap_pthread_create(pthread_t *id, const pthread_attr_t *attr,
                           void *(*start)(void *), void *arg) {
     static unsigned created, producers;
-    if (getenv("QUICK") && notified == 0 && getenv("FAIL_REF_WORKER")) return 11;
+    if (getenv("FAIL_SYNC_WORKER")) return 11;
+    if (notified == 120 && getenv("FAIL_REF_WORKER")) return 11;
     if (notified == 103 && getenv("FAIL_SECOND") && ++producers == 2) return 11;
     if (notified == 57 && getenv("FAIL_WORKER") && ++created == 3) return 11;
     if (notified == 10 && getenv("FAIL_CHANNEL")) return 11;
@@ -79,8 +102,8 @@ int __wrap_usleep(unsigned micros) {
 }
 int sceKernelSendNotificationRequest(int a, struct request *r, size_t size, int b) {
     if (a || b || !r || size != sizeof *r || live || pauses != 8u * notified) abort();
-    if (getenv("FAIL_NOTIFY") && !strcmp(r->message, "[04/135] PS5-SYS OK")) return -1;
-    if (getenv("FAIL_VERSION") && !strcmp(r->message, "[61/135] VERSION OK")) return -1;
+    if (getenv("FAIL_NOTIFY") && !strcmp(r->message, "[04/180] PS5-SYS OK")) return -1;
+    if (getenv("FAIL_VERSION") && !strcmp(r->message, "[61/180] VERSION OK")) return -1;
     if (getenv("FAIL_SUMMARY") && !strncmp(r->message, "LOTE ", 5)) return -1;
     ++notified;
     puts(r->message);

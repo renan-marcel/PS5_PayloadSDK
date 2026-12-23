@@ -4,6 +4,8 @@
 
 pub mod heap;
 pub mod fs;
+pub mod diagnostics;
+pub mod sync;
 pub mod time;
 pub mod thread;
 pub mod channel;
