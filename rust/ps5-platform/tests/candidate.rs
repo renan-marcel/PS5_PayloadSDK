@@ -1,4 +1,4 @@
-//! Type-check the v0.9 candidate API as an external consumer without calling PS5 symbols.
+//! Type-check the public API as an external consumer without calling PS5 symbols.
 use core::time::Duration;
 use ps5_platform::{channel, fs, heap, notify, thread, time, NotifyError};
 
@@ -45,4 +45,34 @@ fn public_signatures() {
     let _: fn() -> Clock<Duration> = time::realtime;
     let _: fn() -> Clock<Duration> = time::resolution;
     let _: fn(Duration) -> Clock<()> = time::sleep;
+}
+
+#[test]
+fn platform_extensions() {
+    use core::ffi::CStr;
+    use ps5_platform::{diagnostics, sync::*};
+
+    let _: fn() -> Result<diagnostics::MemoryStats, diagnostics::Error> = diagnostics::memory;
+    let _: fn(&mut [u8]) -> Result<&str, diagnostics::Error> = diagnostics::report;
+    type Path<T> = Result<T, fs::PathError>;
+    let _: fn(&CStr) -> Path<fs::File> = fs::File::create_new;
+    let _: fn(&CStr) -> Path<fs::File> = fs::File::open;
+    let _: fn(&CStr, &CStr) -> Path<()> = fs::rename;
+    let _: fn(&CStr) -> Path<()> = fs::create_dir;
+    let _: fn(&CStr) -> Path<()> = fs::remove_dir;
+    let _: fn(&CStr) -> Path<()> = fs::remove_file;
+    let _: fn(&mut fs::File, &[u8]) -> Result<(), fs::Error> = fs::File::write_all;
+    let _: fn(&mut fs::File, &mut [u8]) -> Result<(), fs::Error> = fs::File::read_exact;
+    let _: fn(&mut fs::File, u64) -> Result<(), fs::Error> = fs::File::seek_to;
+    let _: fn(&mut fs::File) -> Result<u64, fs::Error> = fs::File::seek_end;
+    let _: fn(&mut fs::File, u64) -> Result<(), fs::Error> = fs::File::set_len;
+    let _: fn(fs::File) -> Result<(), fs::Error> = fs::File::close;
+
+    let _: fn(&Mutex<u32>) -> Option<WriteGuard<'_, u32>> = Mutex::try_lock;
+    let _: fn(&RwLock<u32>) -> Option<ReadGuard<'_, u32>> = RwLock::try_read;
+    let _: fn(&RwLock<u32>) -> Option<WriteGuard<'_, u32>> = RwLock::try_write;
+    let _: fn(&Semaphore) -> Option<Permit<'_>> = Semaphore::try_acquire;
+    let _: fn(&Condvar, usize, usize) -> bool = Condvar::wait_changed;
+    let _: fn(&Barrier) -> Option<bool> = Barrier::arrive;
+    let _: fn(&Once, fn()) -> bool = Once::try_call_once;
 }

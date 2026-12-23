@@ -12,7 +12,7 @@ Nesta fase, apenas a [v0.3.0](https://github.com/renan-marcel/PS5_PayloadSDK/rel
 | v0.2.0 | Reserva de buffers com tratamento de falhas, leitura exata, relógio monotônico e threads com espera pelo término |
 | v0.3.0 | Integração de arrayvec, byteorder e libm, testes automatizados, documentação HTML e distribuição no GitHub |
 
-## Cobertura das 135 etapas
+## Cobertura das 180 etapas
 
 | Etapas | O que verificam |
 | --- | --- |
@@ -29,6 +29,11 @@ Nesta fase, apenas a [v0.3.0](https://github.com/renan-marcel/PS5_PayloadSDK/rel
 | 91–105 | Canais limitados, prazos, encerramento e mensagens em ordem |
 | 106–120 | Processamento e entrega de mensagens pelo modelo de aplicativo externo |
 | 121–135 | Aplicação de referência, processamento em thread, dados binários e arquivo temporário |
+| 136–150 | Consulta de memória e relatório da plataforma |
+| 151–165 | Arquivos persistentes e diretórios privados |
+| 166–180 | Sincronização em Rust e acesso compartilhado entre threads |
+
+Os três últimos lotes pertencem à v1.2.0-dev. Em 23/12/2026, o usuário confirmou na TV a aprovação das 180 etapas no PS5 com firmware 13.60 (commit `2c9737b`).
 
 O usuário confirmou 75/75 no PS5 com a v0.4.0-dev (4edd0a0), incluindo a integração ampliada da etapa 60. Consulte o [guia](Rust.md) e as [notas da versão estável](releases/v1.0.0.md).
 

@@ -34,7 +34,29 @@ const _: () = {
     assert!(core::mem::offset_of!(NotifyRequest, message) == 45);
 };
 
+#[repr(C)]
+#[derive(Default, Debug, Copy, Clone)]
+pub struct MemoryStats {
+    pub total_bytes: u64,
+    pub free_bytes: u64,
+    pub largest_bytes: u64,
+    pub flexible_bytes: u64,
+    pub free_ranges: u32,
+}
+
+const _: () = assert!(core::mem::size_of::<MemoryStats>() == 40);
+const _: () = assert!(core::mem::offset_of!(MemoryStats, free_ranges) == 32);
+
+#[cfg(target_os = "freebsd")]
+pub type Mode = u16;
+#[cfg(target_os = "linux")]
+pub type Mode = u32;
+
 extern "C" {
+    pub fn ps5_memory_query(out: *mut MemoryStats) -> bool;
+    pub fn ps5_platform_report(line: *mut core::ffi::c_char, size: usize) -> c_int;
+    pub fn open(path: *const core::ffi::c_char, flags: c_int, ...) -> c_int;
+    pub fn mkdir(path: *const core::ffi::c_char, mode: Mode) -> c_int;
     pub fn mkdtemp(template: *mut core::ffi::c_char) -> *mut core::ffi::c_char;
     pub fn rmdir(path: *const core::ffi::c_char) -> c_int;
     pub fn rename(old: *const core::ffi::c_char, new: *const core::ffi::c_char) -> c_int;

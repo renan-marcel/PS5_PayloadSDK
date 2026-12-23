@@ -12,7 +12,7 @@ for(const file of ['rust','platform','compat','internal']) {
 const used=new Set()
 function contract(mod,n) {
   const key=n.name==='HeapStats'||(n.name==='ps5_heap_stats'&&n.kind==='struct')?'struct.ps5_heap_stats':
-    n.name==='Error'?mod+'.Error':n.name
+    (n.name==='Error'||(mod==='fs'&&n.name==='rename'))?mod+'.'+n.name:n.name
   if(!notes.has(key)) throw Error('Contrato ausente: '+key)
   used.add(key)
   return notes.get(key)
@@ -54,8 +54,8 @@ function section(mod,items,label,isRust=false) {
 }
 const cs=(...mods)=>mods.map(m=>section(m,c[m],m+'.h')).join('')
 const rs=(...mods)=>mods.map(m=>section(m,rust[m],m==='lib'?'ps5_platform':m==='sys'?'ps5_sys':'ps5_platform::'+m,true)).join('')
-page('rust','Rust · Aplicação','A crate `ps5-platform` funciona em `no_std`. O módulo heap reexporta [HeapStats](ffi.md).\n\n'+rs('lib','heap','fs'))
-page('concorrencia','Rust · Tempo e concorrência','As filas armazenam valores por cópia. O prazo começa com a leitura do relógio. A primeira tentativa ocorre mesmo com prazo zero. As novas tentativas pedem pausas de até 1 ms.\n\n'+rs('time','thread','channel'))
+page('rust','Rust · Aplicação','A crate `ps5-platform` funciona em `no_std`. O módulo heap reexporta [HeapStats](ffi.md).\n\n'+rs('lib','heap','fs','diagnostics'))
+page('concorrencia','Rust · Tempo e concorrência','As filas armazenam valores por cópia. O prazo começa com a leitura do relógio. A primeira tentativa ocorre mesmo com prazo zero. As novas tentativas pedem pausas de até 1 ms.\n\n'+rs('time','thread','channel','sync'))
 page('ffi','Rust · Interface C','Em `ps5-sys`, as funções externas pertencem a blocos `extern "C"` e exigem `unsafe`. Garanta ponteiros válidos, tamanhos compatíveis e tempo de vida suficiente. Confira o alvo em `cfg` antes de comparar layouts.\n\n'+rs('sys'))
 let cpp='Os três programas usam funções livres. `std::vector` possui os elementos e oferece os iteradores `begin()` e `end()`. `std::thread` representa a execução concorrente. `join()` espera o fim da tarefa. Depois da espera, `joinable()` retorna `false`.\n\n'
 for(const sample of cppFiles) {
