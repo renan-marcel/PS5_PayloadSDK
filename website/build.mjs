@@ -61,6 +61,7 @@ const pages = [
   ['Plataforma','medicoes','Medições no console','platform/docs/PROBE.md'],
   ['Plataforma','audio','Áudio do DualSense','platform/docs/DUALSENSE_MICROPHONE.md'],
   ['Plataforma','microfone','Exemplo de captura','samples/microphone_stream/README.md'],
+  ['Versões','v12','v1.2.0','Docs/releases/v1.2.0.md'],
   ['Versões','v11','v1.1.0 · Estável','Docs/releases/v1.1.0.md'],
   ['Versões','v1','v1.0.0','Docs/releases/v1.0.0.md'],
   ['Versões','rc','v1.0.0-rc.1','Docs/releases/v1.0.0-rc.1.md'],

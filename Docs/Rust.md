@@ -1,16 +1,16 @@
 # Uso do PS5_PayloadSDK em projetos Rust
 
-## Rust SDK v1.2.0-dev
+## Rust SDK v1.2.0
 
 Os [exemplos Rust](../rust/samples/README.md) acompanham as 24 pastas de exemplos nativos. O comando `.\rust\samples\build.ps1` gera os executáveis em uma pasta separada da suíte. Comece por `hello_world.elf` para verificar as notificações.
 
-Consulte as [notas da versão estável](releases/v1.1.0.md) para instalação, migração e compatibilidade. O usuário confirmou que as 135 etapas da v1.0.0-rc.1 passaram no PS5.
+Consulte as [notas da versão estável](releases/v1.2.0.md) para instalação, migração e compatibilidade. O usuário confirmou que as 135 etapas da v1.0.0-rc.1 passaram no PS5.
 
 ### Estabilidade e API pública
 
 A [verificação das assinaturas públicas](../rust/ps5-platform/tests/candidate.rs) cobre notificações, arquivos, heap, threads, canais e relógios. O Docker compila esse contrato de uso com e sem a feature alloc. As assinaturas verificadas são a referência para a série 1.x. A verificação não cobre todas as propriedades da ABI nem garante compatibilidade de comportamento.
 
-A versão de desenvolvimento amplia a suíte de 135 para 180 etapas. A versão estável v1.1.0 continua com 135. O build padrão executa dez processos Linux independentes e compara os avisos de cada etapa com os esperados. Para uma regressão mais longa, execute na raiz do repositório
+A v1.2.0 amplia a suíte de 135 para 180 etapas. O build padrão executa dez processos Linux independentes e compara os avisos de cada etapa com os esperados. Para uma regressão mais longa, execute na raiz do repositório
 
 ```powershell
 .\docker\rust-test\test.ps1 -Runs 100
@@ -50,9 +50,9 @@ A aplicação calcula a soma e conta os valores iguais ou superiores ao limite c
 
 O Docker também simula falhas ao criar a thread na etapa 121 e ao criar o arquivo na 129. A suíte verifica se os testes seguintes ainda passam.
 
-### Etapas 136 a 180 da v1.2.0-dev
+### Etapas 136 a 180 da v1.2.0
 
-Em 23/12/2026, o PS5Launcher 0.2.0 registrou 12 min e 2 s entre o início e o fim de `suite.elf` (commit `2c9737b`) no PS5 com firmware 13.60. O usuário confirmou na TV o resumo de 180 aprovações, zero falhas e zero etapas puladas. O Docker usa contadores simulados para memória e diagnóstico. No console, a suíte consulta o SDK diretamente.
+Em 23/12/2026, o PS5Launcher 0.2.0 registrou 12 min e 2 s entre o início e o fim da compilação de desenvolvimento de `suite.elf` (commit `2c9737b`) no PS5 com firmware 13.60. O usuário confirmou na TV o resumo de 180 aprovações, zero falhas e zero etapas puladas. O Docker usa contadores simulados para memória e diagnóstico. No console, a suíte consulta o SDK diretamente.
 
 | Etapas | Validação |
 | --- | --- |
@@ -149,7 +149,7 @@ O Docker aprovou os dois modos e simulou falhas de notificação, alocação e e
 
 Para começar, use um clone Git do fork com Git, PowerShell e Docker Compose para Linux x86-64. Execute `.\docker\rust-test\test.ps1` na raiz. O script exporta os fontes C de HEAD com Git, baixa o SDK base e verifica seu hash. O Docker baixa as dependências Rust fixadas no lockfile durante a construção da imagem. O Cargo trabalha offline durante os testes.
 
-O build mantém a descrição da ferramenta em `toolchain.txt`, as dependências em `features.txt` e a documentação em `rust-api.tar.gz` dentro de `artifacts/rust/<id>`. Extraia a documentação e abra `ps5_platform/index.html`. Consulte as [notas da v1.1.0](releases/v1.1.0.md).
+O build mantém a descrição da ferramenta em `toolchain.txt`, as dependências em `features.txt` e a documentação em `rust-api.tar.gz` dentro de `artifacts/rust/<id>`. Extraia a documentação e abra `ps5_platform/index.html`. Consulte as [notas da v1.2.0](releases/v1.2.0.md).
 
 ### Interfaces disponíveis desde a v0.3.0
 
@@ -349,7 +349,7 @@ Há uma pausa programada de quatro segundos entre avisos. A suíte completa tem 
 [178/180] ONCE INIT OK
 [179/180] ONCE REENTRY OK
 [180/180] SYNC WORKER OK
-TOTAL 180 | OK 180 | FALHAS 0 | PULADAS 0 | v1.2.0-dev | 720350ms | HEAP 65536B
+TOTAL 180 | OK 180 | FALHAS 0 | PULADAS 0 | v1.2.0 | 720350ms | HEAP 65536B
 ```
 
 ### Resumo final
