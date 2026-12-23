@@ -6,6 +6,7 @@ kept Encadeia via next as regiões mantidas pelo alocador simplificado.
 group Agrupa descritores members com posição e identidade comuns. pins e inflight impedem suspensão durante operações. state e dying acompanham transições e encerramento. path e flags permitem reabertura.
 heap_segment Relaciona offset na reserva e extensão bytes à origem direct_start.
 span Representa os limites low e high de uma faixa na consulta de memória.
+walk Soma das faixas livres em bytes, maior faixa, quantidade de faixas e código do kernel quando ele recusa uma busca. Os contadores são parciais se a leitura não terminar.
 memstream Liga o FILE às saídas buffer_out e size_out. reader lê de read_fd e atualiza data, length e capacity sob lock. changed sinaliza progresso. eof e failed indicam término ou erro.
 ps5_microphone A thread lê blocos de grain quadros na frequência rate. mutex e available protegem a fila queue de capacity posições a partir de head com count itens. Os indicadores de inicialização permitem liberar os recursos após falha parcial. Os contadores alimentam get_stats.
 offload_names Armazena count nomes no vetor names de capacidade fixa.

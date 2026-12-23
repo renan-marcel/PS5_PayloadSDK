@@ -47,6 +47,33 @@ pub struct MemoryStats {
 const _: () = assert!(core::mem::size_of::<MemoryStats>() == 40);
 const _: () = assert!(core::mem::offset_of!(MemoryStats, free_ranges) == 32);
 
+/// Values of `MemoryInfo::direct_status`.
+pub const PS5_MEMORY_OK: i32 = 0;
+pub const PS5_MEMORY_SIZE_ERROR: i32 = 1;
+pub const PS5_MEMORY_RANGE_ERROR: i32 = 2;
+pub const PS5_MEMORY_INCOMPLETE: i32 = 3;
+pub const PS5_MEMORY_INVALID: i32 = 4;
+
+/// Mirrors `struct ps5_memory_info`. Read a value only when its status or result says it was read.
+#[repr(C)]
+#[derive(Default, Debug, Copy, Clone)]
+pub struct MemoryInfo {
+    pub direct_total: i64,
+    pub direct_free: u64,
+    pub direct_largest: u64,
+    pub flexible_configured: u64,
+    pub flexible_available: u64,
+    pub direct_ranges: u32,
+    pub direct_status: i32,
+    pub direct_result: i32,
+    pub flexible_configured_result: i32,
+    pub flexible_available_result: i32,
+}
+
+const _: () = assert!(core::mem::size_of::<MemoryInfo>() == 64);
+const _: () = assert!(core::mem::offset_of!(MemoryInfo, direct_ranges) == 40);
+const _: () = assert!(core::mem::offset_of!(MemoryInfo, flexible_available_result) == 56);
+
 #[cfg(target_os = "freebsd")]
 pub type Mode = u16;
 #[cfg(target_os = "linux")]
@@ -57,6 +84,7 @@ extern "C" {
     pub fn sceKernelAvailableFlexibleMemorySize(available: *mut usize) -> i32;
     pub fn ps5_memory_query_ex(out: *mut MemoryStats, raw_total: *mut i64) -> bool;
     pub fn ps5_memory_query(out: *mut MemoryStats) -> bool;
+    pub fn ps5_memory_info_query(out: *mut MemoryInfo) -> bool;
     pub fn ps5_platform_report(line: *mut core::ffi::c_char, size: usize) -> c_int;
     pub fn open(path: *const core::ffi::c_char, flags: c_int, ...) -> c_int;
     pub fn mkdir(path: *const core::ffi::c_char, mode: Mode) -> c_int;
