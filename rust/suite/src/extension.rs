@@ -1,4 +1,4 @@
-use crate::Check;
+use crate::{paths::Path, Check};
 use ps5_platform::diagnostics::{flexible_memory, FlexibleMemory};
 
 extern "C" {
@@ -47,9 +47,9 @@ impl Snapshots {
 pub fn check(step: usize, snapshots: &mut Snapshots) -> Check {
     let valid = match step {
         136 | 182 => {
-            if step == 182 && (snapshots.unsupported || snapshots.memory.is_some()) {
-                return Ok(());
-            }
+            // A full run already queried in step 136. Report that same answer.
+            if step == 182 && snapshots.unsupported { return Err(UNSUPPORTED); }
+            if step == 182 && snapshots.memory.is_some() { return Ok(()); }
             snapshots.flex = flexible_memory().ok();
             let m = memory_detailed().map_err(|err| match err {
                 MemoryError::ZeroTotal if optional(profile() == "payload", true, snapshots.flex.is_some()) => {
@@ -123,21 +123,12 @@ pub fn check(step: usize, snapshots: &mut Snapshots) -> Check {
 }
 
 fn storage(step: usize) -> Check {
-    let mut path = *b"/user/temp/sdk-XXXXXX\0";
-    if unsafe { ps5_sys::mkdtemp(path.as_mut_ptr().cast()) }.is_null() {
-        return Err("PERSIST FAIL ROOT");
-    }
-    let root = CStr::from_bytes_with_nul(&path).map_err(|_| "PERSIST FAIL PATH")?;
-    let child = |name| {
-        let mut buf = [0; 24];
-        let n = root.to_bytes().len();
-        buf[..n].copy_from_slice(root.to_bytes());
-        buf[n..n+2].copy_from_slice(&[b'/', name]);
-        buf
+    let dir = Path::temp_dir(b"sdk").ok_or("PERSIST FAIL ROOT")?;
+    let (Some(a), Some(b)) = (dir.join(b"/a"), dir.join(b"/b")) else {
+        let _ = fs::remove_dir(dir.as_cstr());
+        return Err("PERSIST FAIL PATH");
     };
-    let (a, b) = (child(b'a'), child(b'b'));
-    let a = CStr::from_bytes_until_nul(&a).map_err(|_| "PERSIST FAIL PATH")?;
-    let b = CStr::from_bytes_until_nul(&b).map_err(|_| "PERSIST FAIL PATH")?;
+    let (root, a, b) = (dir.as_cstr(), a.as_cstr(), b.as_cstr());
     let result = file_case(step, root, a, b);
     // Only paths within the newly created private directory are eligible.
     for p in [a, b] {

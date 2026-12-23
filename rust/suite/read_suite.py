@@ -74,7 +74,9 @@ def validate(path, ref=None, revision=None):
         elif row["result"] == "failed" or row["delivery"] == "failed":
             failed.append(step)
     if unsupported:
-        expected_ids = [182] if len(rows) == 15 else list(range(136, 141))
+        # Before 1.7.0 a full run reported step 182 as ok without a measurement.
+        release = tuple(map(int, re.match(r"(\d+)\.(\d+)", first["version"]).groups()))
+        expected_ids = [182] if len(rows) == 15 else list(range(136, 141)) + [182] * (release >= (1, 7))
         if unsupported != expected_ids or any(r["result"] != "ok" for r in rows if r["step"] in ("183", "184", "185")):
             raise ValueError("Diagnóstico de capacidades inconsistente")
     return dict(profile=profile, unsupported=unsupported, ref=first["run"], version=first["version"], revision=first["revision"],

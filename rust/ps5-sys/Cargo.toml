@@ -1,5 +1,5 @@
 [package]
 name = "ps5-sys"
-version = "1.6.0"
+version = "1.7.0"
 edition = "2021"
 publish = false

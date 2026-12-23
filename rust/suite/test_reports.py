@@ -30,8 +30,10 @@ class Reports(unittest.TestCase):
     def test_capability_policy(self):
         source = REPORTS / "payload.csv"
         data = validate(source)
-        self.assertEqual(data["unsupported"], list(range(136, 141)))
-        self.assertEqual((data["ok"], data["failed"], data["skipped"]), (190, [], []))
+        self.assertEqual(data["unsupported"], list(range(136, 141)) + [182])
+        self.assertEqual((data["ok"], data["failed"], data["skipped"]), (189, [], []))
+        self.assertEqual(validate(REPORTS / "quick-payload.csv")["unsupported"], [182])
+        self.assertEqual(validate(REPORTS / "title.csv")["ok"], 195)
         self.assertIn(136, validate(REPORTS / "noflex.csv")["failed"])
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "native.csv"

@@ -12,6 +12,10 @@ int suite_mode(void) {
 }
 int suite_persist(void) { return getenv("SUITE_REPORT") != NULL; }
 int suite_quick(void) { return getenv("QUICK") != NULL; }
+const char *suite_root(void) {
+    const char *root = getenv("SUITE_ROOT");
+    return root ? root : "/user/temp";
+}
 #define ps5_opendir opendir
 #define ps5_readdir readdir
 #define ps5_closedir closedir
@@ -20,6 +24,12 @@ int suite_quick(void) { return getenv("QUICK") != NULL; }
 int suite_mode(void) { return SUITE_MODE; }
 int suite_persist(void) { return 1; }
 int suite_quick(void) { return QUICK; }
+/* A title sees its own folder as /app0 and has no /user/temp. */
+#ifdef SUITE_NATIVE
+const char *suite_root(void) { return "/app0"; }
+#else
+const char *suite_root(void) { return "/user/temp"; }
+#endif
 #endif
 
 // Keep platform-specific flags and dirent layouts in the SDK's C headers.

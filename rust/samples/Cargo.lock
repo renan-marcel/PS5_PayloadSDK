@@ -4,18 +4,18 @@ version = 4
 
 [[package]]
 name = "ps5-platform"
-version = "1.6.0"
+version = "1.7.0"
 dependencies = [
  "ps5-sys",
 ]
 
 [[package]]
 name = "ps5-samples"
-version = "1.6.0"
+version = "1.7.0"
 dependencies = [
  "ps5-platform",
 ]
 
 [[package]]
 name = "ps5-sys"
-version = "1.6.0"
+version = "1.7.0"

@@ -35,6 +35,7 @@ mod project;
 mod reference;
 mod extension;
 mod telemetry;
+mod paths;
 use telemetry::{Archive, Entry, Mode, Run};
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
