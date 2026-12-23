@@ -55,6 +55,10 @@ const REVISION: &str = match option_env!("SDK_REVISION") {
     None => "unknown",
 };
 
+extern "C" {
+    fn suite_publish(dir: *const core::ffi::c_char, file: *const core::ffi::c_char) -> core::ffi::c_int;
+}
+
 pub struct Archive {
     dir: Path,
     committed: bool,
@@ -92,7 +96,8 @@ impl Archive {
         file.close().map_err(|_| ())?;
         fs::rename(tmp.as_cstr(), dst.as_cstr()).map_err(|_| ())?;
         self.committed = true;
-        Ok(())
+        // Both paths are NUL-terminated. A report nobody can read is not saved.
+        (unsafe { suite_publish(self.dir.as_ptr(), dst.as_ptr()) } == 1).then_some(()).ok_or(())
     }
 }
 

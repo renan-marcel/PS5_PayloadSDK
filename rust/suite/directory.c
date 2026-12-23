@@ -61,6 +61,12 @@ int suite_mkdir(const char *path) {
     return mkdir(path, 0700);
 }
 
+/* mkdtemp and create_new are private to the title's user, which the console's
+ * FTP service is not. Only the finished report becomes readable. */
+int suite_publish(const char *dir, const char *file) {
+    return chmod(file, 0644) == 0 && chmod(dir, 0755) == 0;
+}
+
 int suite_entries(const char *path) {
 #ifdef __linux__
     if (getenv("FAIL_LIST")) return -1;

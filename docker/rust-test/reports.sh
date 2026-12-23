@@ -21,6 +21,7 @@ case_run() {
     fi
     local modes=(detailed grouped silent)
     test ! -e "$dir/pending"
+    test "$(stat -c %a "$dir" "$dir/report.csv" | xargs)" = "755 644"
     mv "$dir/report.csv" "$out.csv"
     rmdir "$dir"
     awk -F, -v id="$id" -v revision="$revision" -v version="$version" \
