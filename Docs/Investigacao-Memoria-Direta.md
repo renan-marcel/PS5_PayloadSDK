@@ -7,7 +7,15 @@ Revisão analisada: `c8ad50d`. Data: 2026-12-23.
 > - **Total direto em um título:** 12.884.901.888 bytes, com 12.882.804.736 livres em uma faixa.
 > - **`/user/temp` no título:** não existe (errno 2). `/app0` e `/download0` aceitam escrita.
 > - **Suíte nativa:** 195 de 195 (`JKrGYq`). **Payload:** 189 aprovadas e seis N/A (`HOVcuk`).
-> - **Problemas 1 e 2 da seção 5:** corrigidos. Os demais e os testes T1, T2 e T5 continuam em aberto.
+> - **Problemas 1 e 2 da seção 5:** corrigidos. Os demais e os testes T2 e T5 continuam em aberto.
+>
+> **Depois da v1.7.0.** O T1 rodou no console em 23/12/2026, firmware 13.60, sem aplicação aberta. O resultado bruto está em [`payload.txt`](../platform/evidence/probe-2026-12-23-payload/payload.txt).
+>
+> - **Total:** 0. **Maior faixa livre, consultada sem limite de busca:** 54 MiB.
+> - **Alocação comum:** funciona com blocos de 64 KiB e 2 MiB, com fim da busca 0 ou `INT64_MAX`. É ela que atende a suíte em payload.
+> - **`ForApp`:** recusada com `0x80020002`.
+> - **Problema 3 da seção 5:** corrigido. O simulador separa título, payload e processo auxiliar. O problema 5 não exige mudança: fim da busca 0 não limita a alocação.
+> - **Decisão do projeto:** manter esse comportamento. O payload usa a memória direta pequena que o sistema oferece. Quem precisa da memória direta completa roda como título (`eboot.bin`).
 >
 > O texto abaixo é o original, escrito antes dessas medições.
 

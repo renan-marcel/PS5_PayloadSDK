@@ -138,6 +138,31 @@ test_model(void)
    check(sceKernelMapDirectMemory(&exec, 0x10000, 0x5, 0, start, 0x10000) == (int32_t)0x80020016,
          "model: execute at map time is refused");
    sceKernelReleaseDirectMemory(start, 0x10000);
+
+   /* A payload with no application open, line by line as the console answered
+    * (evidence/probe-2026-12-23-payload/payload.txt). */
+   host_process(HOST_PAYLOAD);
+   check(sceKernelGetDirectMemorySize() == 0, "model: a payload's direct total is zero");
+   size_t bytes = 1;
+   start = 0;
+   check(sceKernelAvailableDirectMemorySize(0, 0, 0, &start, &bytes) == (int32_t)0x8002000c && start == -1 &&
+            bytes == 0,
+         "model: a payload's range query up to its total finds nothing");
+   check(sceKernelAvailableDirectMemorySize(0, INT64_MAX, 0, &start, &bytes) == 0 && bytes == 56623104,
+         "model: a payload's range query with no bound finds its small pool");
+   const int64_t ends[] = {0, INT64_MAX};
+   const size_t sizes[] = {0x10000, 0x200000};
+   bool plain = true, for_app = true;
+   for (int i = 0; i < 4; i++) {
+      start = -1;
+      plain = plain && sceKernelAllocateDirectMemory(0, ends[i % 2], sizes[i / 2], 0x10000, 12, &start) == 0 &&
+              start >= 0 && sceKernelReleaseDirectMemory(start, sizes[i / 2]) == 0;
+      for_app = for_app && sceKernelAllocateDirectMemoryForApp(0, ends[i % 2], sizes[i / 2], 0x10000, 12,
+                                                               &start) == (int32_t)0x80020002;
+   }
+   check(plain, "model: a payload's plain allocation works whatever the end");
+   check(for_app, "model: a payload's ForApp allocation is refused with no application open");
+   host_process(HOST_TITLE);
 }
 
 static void
@@ -1797,24 +1822,42 @@ test_heap(void)
    check(kept && ps5_heap_owns(kept), "heap: the next request is the heap's again");
    __wrap_free(kept);
 
-   /* A payload's plain allocation is refused; the heap takes ForApp pages instead and keeps serving, with no fallback to libc. */
+   /* A payload's small pool serves the heap although its total is zero; a
+    * request the pool cannot hold falls back to libc. */
    ps5_heap_stats(&stats);
-   const unsigned long long fallbacks_before_payload = stats.libc_fallbacks;
-   host_payload_mode(true);
-   void *payload_block = __wrap_malloc((size_t)96 << 20);
-   host_payload_mode(false);
+   const unsigned long long fallbacks_before_pool = stats.libc_fallbacks;
+   host_process(HOST_PAYLOAD);
+   const long long direct_before_pool = host_direct_allocations();
+   void *from_pool = __wrap_malloc((size_t)40 << 20);
+   const long long direct_after_pool = host_direct_allocations();
+   void *past_pool = __wrap_malloc((size_t)96 << 20);
+   host_process(HOST_TITLE);
    ps5_heap_stats(&stats);
-   check(payload_block && ps5_heap_owns(payload_block) && stats.libc_fallbacks == fallbacks_before_payload,
-         "heap: a payload's refused plain allocation is served through ForApp");
-   __wrap_free(payload_block);
+   check(from_pool && ps5_heap_owns(from_pool) && direct_after_pool == direct_before_pool + 1,
+         "heap: a payload's small pool serves a block with a zero total");
+   check(past_pool && !ps5_heap_owns(past_pool) && stats.libc_fallbacks == fallbacks_before_pool + 1,
+         "heap: a block larger than a payload's pool falls back to libc");
+   __wrap_free(past_pool);
+   __wrap_free(from_pool);
+
+   /* A helper process's plain allocation is refused; the heap takes ForApp pages instead and keeps serving, with no fallback to libc. */
+   ps5_heap_stats(&stats);
+   const unsigned long long fallbacks_before_helper = stats.libc_fallbacks;
+   host_process(HOST_HELPER);
+   void *helper_block = __wrap_malloc((size_t)96 << 20);
+   host_process(HOST_TITLE);
+   ps5_heap_stats(&stats);
+   check(helper_block && ps5_heap_owns(helper_block) && stats.libc_fallbacks == fallbacks_before_helper,
+         "heap: a helper's refused plain allocation is served through ForApp");
+   __wrap_free(helper_block);
    /* Refused twice (neither call has memory) the request still falls back. */
-   host_payload_mode(true);
+   host_process(HOST_HELPER);
    host_fail(HOST_CALL_ALLOCATE, -1);
    void *both_refused = __wrap_malloc((size_t)96 << 20);
    host_fail(HOST_CALL_NONE, 0);
-   host_payload_mode(false);
+   host_process(HOST_TITLE);
    ps5_heap_stats(&stats);
-   check(both_refused && !ps5_heap_owns(both_refused) && stats.libc_fallbacks == fallbacks_before_payload + 1,
+   check(both_refused && !ps5_heap_owns(both_refused) && stats.libc_fallbacks == fallbacks_before_helper + 1,
          "heap: with ForApp refused as well, libc serves it");
    __wrap_free(both_refused);
 

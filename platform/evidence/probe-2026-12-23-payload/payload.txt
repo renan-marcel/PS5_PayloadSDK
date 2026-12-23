@@ -1,0 +1,12 @@
+direct_total=0
+available end=0x0 code=0x8002000c start=0xffffffffffffffff bytes=0
+available end=0x7fffffffffffffff code=0x00000000 start=0x2027a00000 bytes=56623104
+plain end=0x0 bytes=65536 code=0x00000000 start=0x2000430000 release=0x00000000
+for_app end=0x0 bytes=65536 code=0x80020002
+plain end=0x7fffffffffffffff bytes=65536 code=0x00000000 start=0x2000430000 release=0x00000000
+for_app end=0x7fffffffffffffff bytes=65536 code=0x80020002
+plain end=0x0 bytes=2097152 code=0x00000000 start=0x2027a00000 release=0x00000000
+for_app end=0x0 bytes=2097152 code=0x80020002
+plain end=0x7fffffffffffffff bytes=2097152 code=0x00000000 start=0x2027a00000 release=0x00000000
+for_app end=0x7fffffffffffffff bytes=2097152 code=0x80020002
+done

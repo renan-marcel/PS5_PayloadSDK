@@ -43,8 +43,9 @@ extern "C" {
 /* Direct memory: physical allocations mapped at any number of addresses. */
 int32_t sceKernelAllocateDirectMemory(int64_t search_start, int64_t search_end, size_t length,
                                       size_t alignment, int memory_type, int64_t *physical_start);
-/* A payload has no direct memory budget of its own, so sceKernelAllocateDirectMemory is refused there; this takes the pages from the
- * running application's pool instead. */
+/* Takes the pages from the running application's pool. A helper process beside a title needs it, its own plain call being refused
+ * (PS5 Pro, 10.01). With no application open it answers 0x80020002, and a payload's plain call works from a small pool of its own,
+ * although sceKernelGetDirectMemorySize says 0 (13.60, docs/PROBE.md). */
 int32_t sceKernelAllocateDirectMemoryForApp(int64_t search_start, int64_t search_end, size_t length,
                                             size_t alignment, int memory_type, int64_t *physical_start);
 int32_t sceKernelReleaseDirectMemory(int64_t start, size_t length);

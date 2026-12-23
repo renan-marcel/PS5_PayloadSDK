@@ -24,6 +24,9 @@ jobs:
         sudo apt update
         sudo apt install clang-18 lld-18 mingw-w64 cmake meson
 
+    - name: Test platform layer
+      run: make -C platform test HOST_CC=clang-18
+
     - name: Build SDK
       run: |
         make install

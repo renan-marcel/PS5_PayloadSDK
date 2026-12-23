@@ -62,7 +62,7 @@ struct ps5_kernel_sw_version {
 
 `size` indica o tamanho da estrutura. `text` recebe a descrição e `version` o valor numérico.
 
-[Fonte · platform/include/ps5platform/kernel.h L82](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/platform/include/ps5platform/kernel.h#L82)
+[Fonte · platform/include/ps5platform/kernel.h L83](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/platform/include/ps5platform/kernel.h#L83)
 
 ### `sceKernelReadTsc`
 
@@ -72,7 +72,7 @@ uint64_t sceKernelReadTsc(void);
 
 Consulta o contador de ciclos. Para intervalos use a diferença entre leituras e a frequência do contador.
 
-[Fonte · platform/include/ps5platform/kernel.h L73](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/platform/include/ps5platform/kernel.h#L73) · Declaração sem corpo local identificado
+[Fonte · platform/include/ps5platform/kernel.h L74](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/platform/include/ps5platform/kernel.h#L74) · Declaração sem corpo local identificado
 
 ### `sceKernelGetCurrentCpu`
 
@@ -82,7 +82,7 @@ int32_t sceKernelGetCurrentCpu(void);
 
 Devolve o índice da CPU atual. A thread pode migrar após a consulta.
 
-[Fonte · platform/include/ps5platform/kernel.h L75](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/platform/include/ps5platform/kernel.h#L75) · Declaração sem corpo local identificado
+[Fonte · platform/include/ps5platform/kernel.h L76](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/platform/include/ps5platform/kernel.h#L76) · Declaração sem corpo local identificado
 
 ### `scePthreadGetaffinity`
 
@@ -92,7 +92,7 @@ int32_t scePthreadGetaffinity(pthread_t thread, uint64_t *mask);
 
 Consulta as CPUs permitidas para `thread` e grava a máscara em `mask`.
 
-[Fonte · platform/include/ps5platform/kernel.h L77](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/platform/include/ps5platform/kernel.h#L77) · Declaração sem corpo local identificado
+[Fonte · platform/include/ps5platform/kernel.h L78](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/platform/include/ps5platform/kernel.h#L78) · Declaração sem corpo local identificado
 
 ### `scePthreadSetaffinity`
 
@@ -102,7 +102,7 @@ int32_t scePthreadSetaffinity(pthread_t thread, uint64_t mask);
 
 Solicita para `thread` o conjunto de CPUs indicado pela máscara `mask`.
 
-[Fonte · platform/include/ps5platform/kernel.h L78](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/platform/include/ps5platform/kernel.h#L78) · Declaração sem corpo local identificado
+[Fonte · platform/include/ps5platform/kernel.h L79](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/platform/include/ps5platform/kernel.h#L79) · Declaração sem corpo local identificado
 
 ### `sceKernelGetTscFrequency`
 
@@ -112,7 +112,7 @@ uint64_t sceKernelGetTscFrequency(void);
 
 Consulta a frequência do contador em ciclos por segundo.
 
-[Fonte · platform/include/ps5platform/kernel.h L79](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/platform/include/ps5platform/kernel.h#L79) · Declaração sem corpo local identificado
+[Fonte · platform/include/ps5platform/kernel.h L80](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/platform/include/ps5platform/kernel.h#L80) · Declaração sem corpo local identificado
 
 ### `sceKernelGetSystemSwVersion`
 
@@ -122,4 +122,4 @@ int32_t sceKernelGetSystemSwVersion(struct ps5_kernel_sw_version *version);
 
 Consulta a versão do sistema e preenche `version`.
 
-[Fonte · platform/include/ps5platform/kernel.h L87](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/platform/include/ps5platform/kernel.h#L87) · Declaração sem corpo local identificado
+[Fonte · platform/include/ps5platform/kernel.h L88](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/platform/include/ps5platform/kernel.h#L88) · Declaração sem corpo local identificado
