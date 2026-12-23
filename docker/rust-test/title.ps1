@@ -23,7 +23,7 @@ foreach ($id in $titles) {
     $param = Get-Content -Raw "$app/sce_sys/param.json" | ConvertFrom-Json
     if ($param.titleId -ne $id) { throw "Unexpected title ID in $id" }
     $hashes = Get-Content "$work/dist/$id.sha256"
-    foreach ($name in 'eboot.bin','sce_sys/param.json','sce_module/libc.prx') {
+    foreach ($name in 'eboot.bin','sce_sys/param.json','sce_sys/icon0.png','sce_module/libc.prx') {
         $hash = (Get-FileHash -LiteralPath "$app/$name").Hash
         if ($hashes -notcontains "$hash  $name") { throw "Checksum mismatch for $id/$name" }
     }

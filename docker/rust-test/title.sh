@@ -20,13 +20,15 @@ package() {
     "$tool" self --sign --in /tmp/eboot.elf --out "$app/eboot.bin" --magic 0x1D3D154F
     "$tool" self --inspect --file "$app/eboot.bin" >/dev/null
     cp "$param" "$app/sce_sys/param.json"
+    # ShadowMountPlus does not register a title without its icon.
+    cp suite/native/icon0.png "$app/sce_sys/"
     cp /vk/runtime/libc.prx "$app/sce_module/"
     (cd "$app/sce_module" && sha256sum --check /vk/runtime/libc.prx.sha256)
     llvm-nm -D "/tmp/$id.elf" | grep ' U ' > "/out/$id.imports.txt"
     for symbol in sceKernelGetDirectMemorySize sceKernelConfiguredFlexibleMemorySize sceKernelAvailableFlexibleMemorySize; do
         grep -w "$symbol" "/out/$id.imports.txt"
     done
-    (cd "$app" && sha256sum eboot.bin sce_module/libc.prx sce_sys/param.json > "/out/$id.sha256")
+    (cd "$app" && sha256sum eboot.bin sce_module/libc.prx sce_sys/param.json sce_sys/icon0.png > "/out/$id.sha256")
 }
 
 prospero-clang++ -std=c++20 -O2 -fPIC -fno-exceptions -fno-rtti -c "$native/app_crt.cpp" -o /tmp/crt.o
