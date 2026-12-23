@@ -72,7 +72,7 @@ struct Line {
 
 Linha de relatório com armazenamento fixo `bytes` e comprimento `len` em `bytes`.
 
-[Fonte · rust/suite/src/lib.rs L291](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/lib.rs#L291)
+[Fonte · rust/suite/src/lib.rs L306](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/lib.rs#L306)
 
 ### `Report`
 
@@ -81,13 +81,14 @@ struct Report {
     ok: usize,
     failed: usize,
     skipped: usize,
+    unsupported: usize,
     ids: [usize; 5],
 }
 ```
 
 Contabiliza acertos em `ok`, falhas em `failed` e etapas puladas em `skipped`. `ids` guarda os primeiros cinco números de falha.
 
-[Fonte · rust/suite/src/lib.rs L313](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/lib.rs#L313)
+[Fonte · rust/suite/src/lib.rs L328](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/lib.rs#L328)
 
 ### `CountedHeap::alloc`
 
@@ -117,7 +118,7 @@ fn new() -> Self
 
 Zera o armazenamento e começa com comprimento zero.
 
-[Fonte · rust/suite/src/lib.rs L297](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/lib.rs#L297)
+[Fonte · rust/suite/src/lib.rs L312](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/lib.rs#L312)
 
 ### `Line::text`
 
@@ -127,7 +128,7 @@ fn text(&self) -> &str
 
 Retorna a parte preenchida como UTF-8 ou o texto REPORT FAIL em caso de inconsistência.
 
-[Fonte · rust/suite/src/lib.rs L298](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/lib.rs#L298)
+[Fonte · rust/suite/src/lib.rs L313](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/lib.rs#L313)
 
 ### `Line::write_str`
 
@@ -137,7 +138,7 @@ fn write_str(&mut self, s: &str) -> core::fmt::Result
 
 Acrescenta s e atualiza len em sucesso. Devolve erro se faltar espaço.
 
-[Fonte · rust/suite/src/lib.rs L304](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/lib.rs#L304)
+[Fonte · rust/suite/src/lib.rs L319](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/lib.rs#L319)
 
 ### `Report::record`
 
@@ -147,7 +148,7 @@ fn record(&mut self, step: usize, blocked: bool, success: bool)
 
 Registra `step` como pulada quando `blocked`, caso contrário usa `success` para classificar a etapa. Falhas além das cinco primeiras continuam no total.
 
-[Fonte · rust/suite/src/lib.rs L321](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/lib.rs#L321)
+[Fonte · rust/suite/src/lib.rs L337](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/lib.rs#L337)
 
 ### `Report::render`
 
@@ -157,7 +158,7 @@ fn render(&self, quick: bool, elapsed_ms: Option<u128>, peak: usize) -> Line
 
 Gera `Line` com modo de lote ou total conforme `quick`. Inclui contagens, versão, `elapsed_ms` ou N/D e pico `peak` em bytes.
 
-[Fonte · rust/suite/src/lib.rs L332](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/lib.rs#L332)
+[Fonte · rust/suite/src/lib.rs L348](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/suite/src/lib.rs#L348)
 
 ## rust/suite/src/directory.rs
 

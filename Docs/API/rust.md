@@ -421,6 +421,19 @@ Remove apenas diretórios vazios.
 
 ## ps5_platform::diagnostics
 
+### `diagnostics::FlexibleMemory`
+
+```rust
+pub struct FlexibleMemory {
+    pub configured: usize,
+    pub available: usize,
+}
+```
+
+Valores em bytes. `configured` informa o limite configurado e `available` informa o espaço disponível no instante da consulta.
+
+[Fonte · rust/ps5-platform/src/diagnostics.rs L64](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/diagnostics.rs#L64)
+
 ### `diagnostics::Error`
 
 ```rust
@@ -480,3 +493,13 @@ pub fn report(buf: &mut [u8]) -> Result<&str, Error>
 Formata os contadores em `buf` e empresta o texto UTF-8 sem o NUL. Um buffer vazio permite consultar o tamanho por TooSmall. Descarte o conteúdo em caso de erro.
 
 [Fonte · rust/ps5-platform/src/diagnostics.rs L49](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/diagnostics.rs#L49)
+
+### `diagnostics::flexible_memory`
+
+```rust
+pub fn flexible_memory() -> Result<FlexibleMemory, Error>
+```
+
+Consulta a memória flexível separadamente da direta. Retorna Unavailable quando uma leitura falha e Invalid se o limite é zero ou a disponibilidade excede o limite.
+
+[Fonte · rust/ps5-platform/src/diagnostics.rs L70](https://github.com/renan-marcel/PS5_PayloadSDK/blob/main/rust/ps5-platform/src/diagnostics.rs#L70)

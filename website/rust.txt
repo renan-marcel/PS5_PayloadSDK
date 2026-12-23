@@ -128,3 +128,7 @@ Mutex::lock_timeout Tenta adquirir o mutex por até limit. Retorna a guarda em S
 Semaphore::acquire_timeout Tenta obter uma permissão até o prazo. Retorna None ao expirar ou erro de temporização. Descarte a permissão para devolvê-la.
 Condvar::wait_changed_timeout Solte o mutex após obter snapshot. Retorna true se observar nova geração, false ao expirar ou erro de temporização. Readquira o mutex e confira a condição.
 Barrier::wait_ready_timeout Aguarda todas as chegadas sem registrar uma chegada. Retorna true quando pronta, false ao expirar ou erro de temporização. Preserva as chegadas registradas.
+FlexibleMemory Valores em bytes. configured informa o limite configurado e available informa o espaço disponível no instante da consulta.
+flexible_memory Consulta a memória flexível separadamente da direta. Retorna Unavailable quando uma leitura falha e Invalid se o limite é zero ou a disponibilidade excede o limite.
+sceKernelConfiguredFlexibleMemorySize Grava a capacidade de memória flexível em bytes no ponteiro válido configured. Zero indica sucesso.
+sceKernelAvailableFlexibleMemorySize Grava os bytes livres de memória flexível no ponteiro válido available. Zero indica sucesso.
