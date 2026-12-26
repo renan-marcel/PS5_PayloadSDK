@@ -85,7 +85,7 @@ jobs:
       contents: write
 
     # The stable Rust SDK release is published by rust.yml.
-    if: startsWith(github.ref, 'refs/tags/') && github.ref != 'refs/tags/v1.0.0' && github.ref != 'refs/tags/v1.1.0' && github.ref != 'refs/tags/v1.2.0' && github.ref != 'refs/tags/v1.7.0' && github.ref != 'refs/tags/v1.7.1'
+    if: startsWith(github.ref, 'refs/tags/') && github.ref != 'refs/tags/v1.0.0' && github.ref != 'refs/tags/v1.1.0' && github.ref != 'refs/tags/v1.2.0' && github.ref != 'refs/tags/v1.7.0' && github.ref != 'refs/tags/v1.7.1' && github.ref != 'refs/tags/v1.7.2'
     runs-on: ubuntu-latest
     steps:
       - name: Download artifacts

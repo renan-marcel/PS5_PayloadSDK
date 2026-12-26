@@ -31,19 +31,19 @@ jobs:
           test "${#elfs[@]}" = 25
           test "${#libs[@]}" = 3
           grep -F 'quick_elf=0' stability.txt
-          grep -F 'TOTAL 195 | OK 195 | FALHAS 0 | PULADAS 0 | v1.7.1 |' notifications.txt
+          grep -F 'TOTAL 195 | OK 195 | FALHAS 0 | PULADAS 0 | v1.7.2 |' notifications.txt
           mkdir "$GITHUB_WORKSPACE/release-assets"
           cp suite.elf rust-api.tar.gz rust-samples.tar.gz SHA256SUMS "$GITHUB_WORKSPACE/release-assets/"
-        if: github.ref == 'refs/tags/v1.7.1' || github.ref == 'refs/heads/release/v1.7.1' || github.head_ref == 'release/v1.7.1'
+        if: github.ref == 'refs/tags/v1.7.2' || github.ref == 'refs/heads/release/v1.7.2' || github.head_ref == 'release/v1.7.2'
       - name: Archive verified Rust SDK files
-        if: github.ref == 'refs/tags/v1.7.1' && github.event_name == 'push'
+        if: github.ref == 'refs/tags/v1.7.2' && github.event_name == 'push'
         uses: actions/upload-artifact@v4
         with:
           name: rust-sdk
           path: release-assets/
           if-no-files-found: error
   publish:
-    if: github.ref == 'refs/tags/v1.7.1' && github.event_name == 'push'
+    if: github.ref == 'refs/tags/v1.7.2' && github.event_name == 'push'
     needs: test
     runs-on: ubuntu-latest
     permissions:
@@ -56,10 +56,10 @@ jobs:
         with:
           name: rust-sdk
           path: release-assets
-      - name: Publish Rust SDK v1.7.1
+      - name: Publish Rust SDK v1.7.2
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           (cd release-assets && sha256sum --check SHA256SUMS)
-          gh release create v1.7.1 release-assets/{suite.elf,rust-api.tar.gz,rust-samples.tar.gz,SHA256SUMS} \
-            --verify-tag --title "Rust SDK v1.7.1" --notes-file Docs/releases/v1.7.1.md
+          gh release create v1.7.2 release-assets/{suite.elf,rust-api.tar.gz,rust-samples.tar.gz,SHA256SUMS} \
+            --verify-tag --title "Rust SDK v1.7.2" --notes-file Docs/releases/v1.7.2.md

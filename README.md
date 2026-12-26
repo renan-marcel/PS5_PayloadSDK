@@ -2,9 +2,11 @@
 
 [Documentação em português](https://renan-marcel.github.io/PS5_PayloadSDK/) · [Referência C, C++ e Rust](Docs/Referencia.md) · [Rust API](https://renan-marcel.github.io/PS5_PayloadSDK/api/ps5_platform/) · [Rust SDK releases](https://github.com/renan-marcel/PS5_PayloadSDK/releases)
 
-## Rust SDK v1.7.1 (stable)
+## Rust SDK v1.7.2 (stable)
 
-This release adds one memory query for titles and payloads, in C, C++ and Rust: `ps5_memory_info_query` and `diagnostics::memory_info()`. It reports the total the system gives and the free memory separately, since a payload has a total of zero and still gets a small pool.
+This release extends `crt/kernel.c` with PS5 firmware **14.23**, **14.40**, and **14.42** kernel offsets (covering FW 1.00–14.42) and distributes the prebuilt **`PPSA99516.zip`** native title alongside `suite.elf`, `rust-samples.tar.gz`, and Rustdoc.
+
+It builds on v1.7.1's unified memory query (`ps5_memory_info_query` / `diagnostics::memory_info()`), which reports direct and flexible memory separately for both titles and payloads.
 
 The test suite runs as a native title with real direct memory. On PS5 firmware 13.60 the title passed all 195 steps. The payload passed 189 and reported six as unavailable, because the system gives a payload no direct memory total.
 
@@ -13,7 +15,7 @@ This fork includes a [Rust workspace](rust/Cargo.toml) for `no_std` projects.
 Start with [hello-rust](rust/hello-rust) or [starter](rust/starter) for heap-backed
 collections. The [standalone template](rust/template) supports builds with and
 without an allocator. See the [build guide](Docs/Rust.md) and
-[release notes](Docs/releases/v1.7.1.md) for the 195-step test suite and
+[release notes](Docs/releases/v1.7.2.md) for the 195-step test suite and
 compatibility policy. All 135 steps passed on a PS5 with v1.0.0-rc.1.
 Rust SDK versions are independent
 of the upstream C SDK version.

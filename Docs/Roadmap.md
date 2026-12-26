@@ -1,6 +1,6 @@
 # Roadmap do SDK Rust para PS5
 
-A [v1.7.1](releases/v1.7.1.md) permite criar um projeto Rust `no_std`, compilar com Docker e validar o aplicativo no console. A numeração acompanha o workspace Rust. O SDK C de base segue a versão upstream v0.45. Para começar, consulte os [primeiros passos](Inicio.md).
+A [v1.7.2](releases/v1.7.2.md) permite criar um projeto Rust `no_std`, compilar com Docker e validar o aplicativo no console (FW 1.00–14.42). A numeração acompanha o workspace Rust. O SDK C de base segue a versão upstream v0.45. Para começar, consulte os [primeiros passos](Inicio.md).
 
 ## Entregas até a v0.3.0
 
@@ -67,5 +67,6 @@ Os testes funcionais foram organizados em lotes de 15. A partir da v0.9.0, o foc
 | [v1.2.0](releases/v1.2.0.md) | Estável | Diagnósticos, arquivos persistentes e sincronização. Suíte de 180 etapas. |
 | [v1.7.0](releases/v1.7.0.md) | Estável | Suíte de 195 etapas aprovada em título nativo, relatórios CSV e perfis de execução. |
 | [v1.7.1](releases/v1.7.1.md) | Estável | Consulta de memória para títulos e payloads em C, C++ e Rust. |
+| [v1.7.2](releases/v1.7.2.md) | Estável | Offsets de kernel para FW 14.23, 14.40 e 14.42 (`crt/kernel.c`) e título nativo `PPSA99516.zip` nos assets da release. |
 
 Para cada lote, manter um único `C:\Dev\output\suite.elf`, execução rápida do lote novo, execução completa para regressão e resumo com sucessos, falhas e etapas puladas. Registrar separadamente os resultados do Docker e do console. O suporte integral à biblioteca padrão Rust e a publicação no crates.io ficam fora deste plano.
